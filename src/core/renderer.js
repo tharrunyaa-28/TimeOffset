@@ -55,7 +55,6 @@ export class Renderer {
   render(timeSeconds) {
     this.clear();
     this.drawBackdrop(timeSeconds);
-    this.drawTemporaryArena();
   }
 
   drawRectangle(x, y, width, height, fillStyle, strokeStyle, lineWidth = 1) {
@@ -191,16 +190,4 @@ export class Renderer {
     this.drawLine(width - inset, height - inset, width - inset, height - inset - length, color, 2);
   }
 
-  drawTemporaryArena() {
-    const colors = GAME_CONFIG.colors;
-    this.drawRectangle(38, 42, 1204, 636, null, colors.arenaBoundary, 2);
-    this.drawRectangle(54, 600, 1172, 62, colors.arenaFloor, colors.arenaFloorEdge, 2);
-    this.drawRectangle(54, 600, 1172, 6, colors.accent);
-    this.drawRectangle(54, 42, 16, 558, colors.arenaWall, colors.arenaFloorEdge, 1);
-    this.drawRectangle(1210, 42, 16, 558, colors.arenaWall, colors.arenaFloorEdge, 1);
-    this.drawText("TEMPORARY TEST ARENA / PHASE 03", 86, 116, colors.arenaLabel, "14px monospace");
-    this.drawText("LOGICAL BOUNDS / 1280 x 720", 86, 140, colors.arenaDetail, "11px monospace");
-    this.drawLine(86, 572, 1194, 572, "rgba(117, 230, 220, 0.22)");
-    this.drawCircle(640, 558, 12, "rgba(117, 230, 220, 0.12)", colors.accent, 2);
-  }
 }

@@ -30,6 +30,15 @@
 - [x] Test renderer helpers, resize scaling, pointer mapping, animation, and browser behavior; update documentation.
 - [x] Commit and push Phase 03 to `origin/main`; stop before Phase 04.
 
+## Phase 04 — Game Arena and Environment
+
+- [x] Create a single-screen futuristic temporal research facility using Canvas shapes.
+- [x] Add readable floor, raised platforms, clock machinery, time devices, switches, door, exit, and boundaries.
+- [x] Apply cyan, orange, purple, red, green, navy, and charcoal visual states to distinguish scene objects.
+- [x] Organize facility drawing into reusable environment functions without adding gameplay mechanics.
+- [x] Verify environment visibility and scaling, run tests, and update documentation.
+- [x] Commit and push Phase 04 to `origin/main`; stop before Phase 05.
+
 ## Later phases
 
 No player movement, time-offset mechanic, or playable levels have been implemented.

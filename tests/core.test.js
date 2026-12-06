@@ -5,6 +5,32 @@ import { GameLoop } from "../src/core/game-loop.js";
 import { InputManager } from "../src/core/input-manager.js";
 import { Renderer } from "../src/core/renderer.js";
 import { StateManager } from "../src/core/state-manager.js";
+import { drawTemporalFacility } from "../src/systems/temporal-facility.js";
+
+test("temporal facility draws distinct platforms, controls, switch, hazard, and exit", () => {
+  const calls = [];
+  const renderer = {
+    drawRectangle: (...args) => calls.push(["rectangle", ...args]),
+    drawCircle: (...args) => calls.push(["circle", ...args]),
+    drawLine: (...args) => calls.push(["line", ...args]),
+    drawText: (...args) => calls.push(["text", ...args]),
+  };
+
+  drawTemporalFacility(renderer, 12.5);
+
+  const labels = calls.filter(([type]) => type === "text").map(([, text]) => text);
+  assert(labels.includes("MASTER CLOCK"));
+  assert(labels.includes("SYNCHRONIZED PLATFORM"));
+  assert(labels.includes("DELAYED PLATFORM"));
+  assert(labels.includes("ADVANCED PLATFORM"));
+  assert(labels.includes("TIME CONTROL"));
+  assert(labels.includes("SWITCH"));
+  assert(labels.includes("EXIT"));
+  assert(labels.includes("CAUTION / STATIC HAZARD MARKING"));
+  assert(calls.some(([type]) => type === "rectangle"));
+  assert(calls.some(([type]) => type === "circle"));
+  assert(calls.some(([type]) => type === "line"));
+});
 
 test("renderer keeps its logical aspect ratio and exposes drawing helpers", () => {
   const calls = [];
@@ -76,7 +102,6 @@ test("renderer keeps its logical aspect ratio and exposes drawing helpers", () =
   assert.equal(calls.filter(([name]) => name === "clearRect").length, 1);
   assert(calls.some(([name]) => name === "strokeRect"));
   assert(calls.some(([name]) => name === "fillText"));
-  assert(calls.some(([name, text]) => name === "fillText" && text.includes("TEMPORARY TEST ARENA")));
   assert(calls.some(([name]) => name === "drawImage"));
 });
 

@@ -4,6 +4,7 @@ import { GameLoop } from "./core/game-loop.js";
 import { InputManager } from "./core/input-manager.js";
 import { Renderer } from "./core/renderer.js";
 import { StateManager } from "./core/state-manager.js";
+import { drawTemporalFacility } from "./systems/temporal-facility.js";
 import { PlayingState } from "./states/playing-state.js";
 import { TitleState } from "./states/title-state.js";
 
@@ -130,6 +131,7 @@ export class Game {
 
   render(deltaTime, timeSeconds) {
     this.renderer.render(timeSeconds);
+    drawTemporalFacility(this.renderer, timeSeconds);
     this.stateContext.deltaTime = deltaTime;
     this.stateManager.render(this.renderer, this.stateContext);
     this.inputManager.endFrame();

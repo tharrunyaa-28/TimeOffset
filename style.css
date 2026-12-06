@@ -247,7 +247,10 @@ h1 span {
 }
 
 .playing-screen {
-  background: rgb(13 20 31 / 48%);
+  overflow: hidden;
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
 }
 
 .instructions-screen .panel-label {
@@ -255,18 +258,24 @@ h1 span {
   color: var(--accent);
 }
 
-.playing-screen .panel-label {
-  margin: 0 0 8px;
-  color: var(--accent);
+.facility-caption {
+  position: absolute;
+  top: 24px;
+  left: 36px;
+  width: min(460px, calc(100% - 72px));
+  padding: 10px 14px;
+  border-left: 2px solid var(--accent);
+  background: rgb(9 17 26 / 88%);
+  text-align: left;
 }
 
 .instructions-screen h2,
-.playing-screen h2 {
+.facility-caption h2 {
   margin: 0 0 18px;
   color: #f1f3f8;
   font-family: "Arial Narrow", Impact, sans-serif;
-  font-size: clamp(32px, 6vw, 52px);
-  letter-spacing: 0.1em;
+  font-size: clamp(18px, 2.4vw, 28px);
+  letter-spacing: 0.07em;
 }
 
 .instructions-screen > p:not(.panel-label) {
@@ -278,12 +287,24 @@ h1 span {
   text-align: left;
 }
 
-.playing-screen > p:not(.panel-label) {
-  width: min(520px, 100%);
-  margin: 0 0 12px;
+.facility-caption .panel-label {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: 8px;
+}
+
+.facility-caption > p:not(.panel-label) {
+  margin: 0;
   color: #c4cede;
-  font-size: clamp(11px, 1.25vw, 14px);
-  line-height: 1.7;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.playing-screen .button {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  pointer-events: auto;
 }
 
 .instructions-screen .phase-note {
@@ -373,8 +394,7 @@ h1 span {
     font-size: 7px;
   }
 
-  .instructions-screen,
-  .playing-screen {
+  .instructions-screen {
     padding: 20px 14px;
   }
 
@@ -382,8 +402,30 @@ h1 span {
     font-size: 10px;
   }
 
-  .playing-screen > p:not(.panel-label) {
-    font-size: 10px;
+  .facility-caption {
+    top: 12px;
+    left: 12px;
+    width: min(250px, calc(100% - 24px));
+    padding: 6px 8px;
+  }
+
+  .facility-caption h2 {
+    margin-bottom: 4px;
+    font-size: clamp(13px, 4vw, 18px);
+  }
+
+  .facility-caption .panel-label {
+    font-size: 6px;
+  }
+
+  .facility-caption > p:not(.panel-label) {
+    font-size: 7px;
+  }
+
+  .playing-screen .button {
+    top: auto;
+    right: 12px;
+    bottom: 12px;
   }
 
   .coordinate-top {
