@@ -20,6 +20,16 @@
 - [x] Verify browser initialization, title/playing navigation, input registration, rendering loop, and cleanup.
 - [x] Commit and push Phase 02 to `origin/main`; stop before Phase 03.
 
+## Phase 03 — Canvas Renderer and Game Loop
+
+- [x] Keep Canvas drawing at logical 1280 × 720 with uniform responsive scaling and resize handling.
+- [x] Add reusable helpers for rectangles, circles, lines, text, and sprites.
+- [x] Clear the Canvas each frame and keep update and render callbacks separate.
+- [x] Map pointer events from the displayed Canvas into logical coordinates.
+- [x] Add a temporary test arena with a background, floor, and visible boundaries.
+- [x] Test renderer helpers, resize scaling, pointer mapping, animation, and browser behavior; update documentation.
+- [x] Commit and push Phase 03 to `origin/main`; stop before Phase 04.
+
 ## Later phases
 
 No player movement, time-offset mechanic, or playable levels have been implemented.

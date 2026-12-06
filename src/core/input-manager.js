@@ -12,6 +12,7 @@ export class InputManager {
     this.keysDown = new Set();
     this.keysPressed = new Set();
     this.pointer = { x: 0, y: 0, inside: false, down: false, pressed: false };
+    this.pointerPosition = { x: 0, y: 0, inside: false };
     this.attached = false;
 
     this.onKeyDown = this.onKeyDown.bind(this);
@@ -75,11 +76,10 @@ export class InputManager {
   }
 
   getPointerPosition() {
-    return {
-      x: this.pointer.x,
-      y: this.pointer.y,
-      inside: this.pointer.inside,
-    };
+    this.pointerPosition.x = this.pointer.x;
+    this.pointerPosition.y = this.pointer.y;
+    this.pointerPosition.inside = this.pointer.inside;
+    return this.pointerPosition;
   }
 
   endFrame() {

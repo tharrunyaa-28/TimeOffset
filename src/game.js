@@ -44,6 +44,7 @@ export class Game {
     this.onOpenInstructions = this.onOpenInstructions.bind(this);
     this.onCloseInstructions = this.onCloseInstructions.bind(this);
     this.onReturnToTitle = this.onReturnToTitle.bind(this);
+    this.onResize = this.onResize.bind(this);
     this.update = this.update.bind(this);
     this.render = this.render.bind(this);
   }
@@ -80,7 +81,9 @@ export class Game {
       });
     }
 
+    this.renderer.resize();
     this.inputManager.attach();
+    globalThis.window.addEventListener("resize", this.onResize);
     this.startButton.addEventListener("click", this.onStart);
     this.instructionsButton.addEventListener("click", this.onOpenInstructions);
     this.instructionsBackButton.addEventListener("click", this.onCloseInstructions);
@@ -116,13 +119,16 @@ export class Game {
     this.startButton.focus();
   }
 
+  onResize() {
+    this.renderer.resize();
+  }
+
   update(deltaTime) {
     this.stateContext.deltaTime = deltaTime;
     this.stateManager.update(deltaTime, this.stateContext);
   }
 
   render(deltaTime, timeSeconds) {
-    this.renderer.clear();
     this.renderer.render(timeSeconds);
     this.stateContext.deltaTime = deltaTime;
     this.stateManager.render(this.renderer, this.stateContext);
@@ -136,6 +142,7 @@ export class Game {
 
     this.gameLoop.stop();
     this.inputManager.detach();
+    globalThis.window.removeEventListener("resize", this.onResize);
     this.startButton.removeEventListener("click", this.onStart);
     this.instructionsButton.removeEventListener("click", this.onOpenInstructions);
     this.instructionsBackButton.removeEventListener("click", this.onCloseInstructions);

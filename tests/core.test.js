@@ -3,7 +3,82 @@ import test from "node:test";
 import { AssetManager } from "../src/core/asset-manager.js";
 import { GameLoop } from "../src/core/game-loop.js";
 import { InputManager } from "../src/core/input-manager.js";
+import { Renderer } from "../src/core/renderer.js";
 import { StateManager } from "../src/core/state-manager.js";
+
+test("renderer keeps its logical aspect ratio and exposes drawing helpers", () => {
+  const calls = [];
+  let gradientCount = 0;
+  const context = {
+    createRadialGradient() {
+      gradientCount += 1;
+      return { addColorStop() {} };
+    },
+    clearRect(...args) {
+      calls.push(["clearRect", ...args]);
+    },
+    fillRect(...args) {
+      calls.push(["fillRect", ...args]);
+    },
+    strokeRect(...args) {
+      calls.push(["strokeRect", ...args]);
+    },
+    beginPath() {},
+    arc() {},
+    fill() {},
+    stroke() {},
+    moveTo() {},
+    lineTo() {},
+    fillText(...args) {
+      calls.push(["fillText", ...args]);
+    },
+    drawImage(...args) {
+      calls.push(["drawImage", ...args]);
+    },
+    save() {},
+    restore() {},
+    translate() {},
+    ellipse() {},
+  };
+  const container = { clientWidth: 960, clientHeight: 540 };
+  const canvas = {
+    width: 1280,
+    height: 720,
+    parentElement: container,
+    style: {},
+    getContext: () => context,
+  };
+  const renderer = new Renderer(canvas);
+
+  assert.equal(renderer.resize(), true);
+  assert.equal(canvas.style.width, "960px");
+  assert.equal(canvas.style.height, "540px");
+  container.clientWidth = 1000;
+  container.clientHeight = 500;
+  renderer.resize();
+  assert.ok(
+    Math.abs(
+      Number.parseFloat(canvas.style.width) / Number.parseFloat(canvas.style.height) - 1280 / 720,
+    ) < 1e-12,
+  );
+  assert.equal(canvas.width, 1280);
+  assert.equal(canvas.height, 720);
+
+  renderer.render(1);
+  renderer.drawRectangle(1, 2, 3, 4, "#fff", "#000", 2);
+  renderer.drawCircle(5, 6, 7, "#fff");
+  renderer.drawLine(1, 2, 3, 4, "#fff");
+  renderer.drawText("test", 1, 2, "#fff");
+  assert.equal(renderer.drawSprite({ complete: false }, 0, 0, 1, 1), false);
+  assert.equal(renderer.drawSprite({ complete: true }, 0, 0, 1, 1), true);
+
+  assert.equal(gradientCount, 1);
+  assert.equal(calls.filter(([name]) => name === "clearRect").length, 1);
+  assert(calls.some(([name]) => name === "strokeRect"));
+  assert(calls.some(([name]) => name === "fillText"));
+  assert(calls.some(([name, text]) => name === "fillText" && text.includes("TEMPORARY TEST ARENA")));
+  assert(calls.some(([name]) => name === "drawImage"));
+});
 
 test("game loop prevents duplicate starts and caps delta time", () => {
   const callbacks = new Map();

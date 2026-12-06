@@ -14,6 +14,38 @@ export class Renderer {
 
     this.width = GAME_CONFIG.canvas.width;
     this.height = GAME_CONFIG.canvas.height;
+    this.backgroundGradient = this.context.createRadialGradient(
+      this.width * 0.5,
+      this.height * 0.45,
+      10,
+      this.width * 0.5,
+      this.height * 0.45,
+      this.width * 0.68,
+    );
+    this.backgroundGradient.addColorStop(0, "rgba(48, 89, 104, 0.42)");
+    this.backgroundGradient.addColorStop(1, "rgba(13, 20, 31, 0)");
+  }
+
+  resize() {
+    const container = this.canvas.parentElement;
+    if (!container) {
+      return false;
+    }
+
+    const availableWidth = container.clientWidth;
+    const availableHeight = container.clientHeight;
+    if (!(availableWidth > 0) || !(availableHeight > 0)) {
+      return false;
+    }
+
+    const scale = Math.min(availableWidth / this.width, availableHeight / this.height);
+    const displayWidth = this.width * scale;
+    const displayHeight = this.height * scale;
+    this.canvas.style.width = `${displayWidth}px`;
+    this.canvas.style.height = `${displayHeight}px`;
+    this.canvas.style.left = `${(availableWidth - displayWidth) / 2}px`;
+    this.canvas.style.top = `${(availableHeight - displayHeight) / 2}px`;
+    return true;
   }
 
   clear() {
@@ -21,7 +53,65 @@ export class Renderer {
   }
 
   render(timeSeconds) {
+    this.clear();
     this.drawBackdrop(timeSeconds);
+    this.drawTemporaryArena();
+  }
+
+  drawRectangle(x, y, width, height, fillStyle, strokeStyle, lineWidth = 1) {
+    const context = this.context;
+    if (fillStyle) {
+      context.fillStyle = fillStyle;
+      context.fillRect(x, y, width, height);
+    }
+    if (strokeStyle) {
+      context.strokeStyle = strokeStyle;
+      context.lineWidth = lineWidth;
+      context.strokeRect(x, y, width, height);
+    }
+  }
+
+  drawCircle(x, y, radius, fillStyle, strokeStyle, lineWidth = 1) {
+    const context = this.context;
+    context.beginPath();
+    context.arc(x, y, radius, 0, Math.PI * 2);
+    if (fillStyle) {
+      context.fillStyle = fillStyle;
+      context.fill();
+    }
+    if (strokeStyle) {
+      context.strokeStyle = strokeStyle;
+      context.lineWidth = lineWidth;
+      context.stroke();
+    }
+  }
+
+  drawLine(x1, y1, x2, y2, strokeStyle, lineWidth = 1) {
+    const context = this.context;
+    context.beginPath();
+    context.moveTo(x1, y1);
+    context.lineTo(x2, y2);
+    context.strokeStyle = strokeStyle;
+    context.lineWidth = lineWidth;
+    context.stroke();
+  }
+
+  drawText(text, x, y, fillStyle, font = "16px monospace", align = "left") {
+    const context = this.context;
+    context.fillStyle = fillStyle;
+    context.font = font;
+    context.textAlign = align;
+    context.textBaseline = "alphabetic";
+    context.fillText(text, x, y);
+  }
+
+  drawSprite(image, x, y, width, height) {
+    if (!image || image.complete === false) {
+      return false;
+    }
+
+    this.context.drawImage(image, x, y, width, height);
+    return true;
   }
 
   drawBackdrop(timeSeconds) {
@@ -32,33 +122,24 @@ export class Renderer {
 
     context.fillStyle = colors.background;
     context.fillRect(0, 0, width, height);
-
-    const glow = context.createRadialGradient(width * 0.5, height * 0.45, 10, width * 0.5, height * 0.45, width * 0.68);
-    glow.addColorStop(0, "rgba(48, 89, 104, 0.42)");
-    glow.addColorStop(1, "rgba(13, 20, 31, 0)");
-    context.fillStyle = glow;
+    context.fillStyle = this.backgroundGradient;
     context.fillRect(0, 0, width, height);
 
     context.strokeStyle = colors.grid;
     context.lineWidth = 1;
     for (let x = 0; x <= width; x += 64) {
-      context.beginPath();
-      context.moveTo(x, 0);
-      context.lineTo(x, height);
-      context.stroke();
+      this.drawLine(x, 0, x, height, colors.grid);
     }
     for (let y = 0; y <= height; y += 64) {
-      context.beginPath();
-      context.moveTo(0, y);
-      context.lineTo(width, y);
-      context.stroke();
+      this.drawLine(0, y, width, y, colors.grid);
     }
 
     const centerX = width * 0.5;
     const centerY = height * 0.47;
     context.save();
     context.translate(centerX, centerY);
-    context.strokeStyle = `rgba(117, 230, 220, ${0.1 + pulse * 0.08})`;
+    context.strokeStyle = colors.accent;
+    context.globalAlpha = 0.1 + pulse * 0.08;
     context.lineWidth = 1;
     for (let index = 0; index < 4; index += 1) {
       context.beginPath();
@@ -66,6 +147,7 @@ export class Renderer {
       context.stroke();
     }
     context.restore();
+    context.globalAlpha = 1;
 
     this.drawTimeline(centerX, height * 0.78, timeSeconds, colors.accent, 0.25);
     this.drawTimeline(centerX, height * 0.83, timeSeconds, colors.warm, 1.1);
@@ -78,12 +160,7 @@ export class Renderer {
     const halfWidth = 240;
     const position = ((timeSeconds * 38 + phase * 90) % (halfWidth * 2)) - halfWidth;
 
-    context.strokeStyle = "rgba(183, 199, 215, 0.18)";
-    context.lineWidth = 1;
-    context.beginPath();
-    context.moveTo(centerX - halfWidth, y);
-    context.lineTo(centerX + halfWidth, y);
-    context.stroke();
+    this.drawLine(centerX - halfWidth, y, centerX + halfWidth, y, "rgba(183, 199, 215, 0.18)");
 
     context.fillStyle = color;
     context.globalAlpha = 0.72;
@@ -92,37 +169,38 @@ export class Renderer {
       context.fillRect(markerX - 1, y - 4, 2, 8);
     }
     context.globalAlpha = 1;
-    context.beginPath();
-    context.arc(centerX + position, y, 4, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = color;
+    this.drawCircle(centerX + position, y, 4, color);
     context.globalAlpha = 0.18;
-    context.beginPath();
-    context.arc(centerX + position, y, 12, 0, Math.PI * 2);
-    context.fill();
+    this.drawCircle(centerX + position, y, 12, color);
     context.globalAlpha = 1;
   }
 
   drawCornerMarks() {
-    const context = this.context;
     const { width, height } = this;
     const inset = 25;
     const length = 22;
-    const corners = [
-      [inset, inset, 1, 1],
-      [width - inset, inset, -1, 1],
-      [inset, height - inset, 1, -1],
-      [width - inset, height - inset, -1, -1],
-    ];
+    const color = "rgba(117, 230, 220, 0.42)";
 
-    context.strokeStyle = "rgba(117, 230, 220, 0.42)";
-    context.lineWidth = 2;
-    for (const [x, y, xDirection, yDirection] of corners) {
-      context.beginPath();
-      context.moveTo(x + xDirection * length, y);
-      context.lineTo(x, y);
-      context.lineTo(x, y + yDirection * length);
-      context.stroke();
-    }
+    this.drawLine(inset + length, inset, inset, inset, color, 2);
+    this.drawLine(inset, inset, inset, inset + length, color, 2);
+    this.drawLine(width - inset - length, inset, width - inset, inset, color, 2);
+    this.drawLine(width - inset, inset, width - inset, inset + length, color, 2);
+    this.drawLine(inset + length, height - inset, inset, height - inset, color, 2);
+    this.drawLine(inset, height - inset, inset, height - inset - length, color, 2);
+    this.drawLine(width - inset - length, height - inset, width - inset, height - inset, color, 2);
+    this.drawLine(width - inset, height - inset, width - inset, height - inset - length, color, 2);
+  }
+
+  drawTemporaryArena() {
+    const colors = GAME_CONFIG.colors;
+    this.drawRectangle(38, 42, 1204, 636, null, colors.arenaBoundary, 2);
+    this.drawRectangle(54, 600, 1172, 62, colors.arenaFloor, colors.arenaFloorEdge, 2);
+    this.drawRectangle(54, 600, 1172, 6, colors.accent);
+    this.drawRectangle(54, 42, 16, 558, colors.arenaWall, colors.arenaFloorEdge, 1);
+    this.drawRectangle(1210, 42, 16, 558, colors.arenaWall, colors.arenaFloorEdge, 1);
+    this.drawText("TEMPORARY TEST ARENA / PHASE 03", 86, 116, colors.arenaLabel, "14px monospace");
+    this.drawText("LOGICAL BOUNDS / 1280 x 720", 86, 140, colors.arenaDetail, "11px monospace");
+    this.drawLine(86, 572, 1194, 572, "rgba(117, 230, 220, 0.22)");
+    this.drawCircle(640, 558, 12, "rgba(117, 230, 220, 0.12)", colors.accent, 2);
   }
 }
