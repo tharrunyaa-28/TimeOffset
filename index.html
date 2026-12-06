@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10141e">
+    <meta
+      name="description"
+      content="Time Offset is a browser-based puzzle game about objects moving on different timelines."
+    >
+    <title>Time Offset | G0525 Puzzle</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="src/main.js"></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="masthead">
+        <p class="project-code">G0525 <span>///</span> TEMPORAL SYSTEMS</p>
+        <p class="system-status"><span aria-hidden="true"></span> SYSTEM READY</p>
+      </header>
+
+      <section class="game-frame" aria-label="Time Offset game display">
+        <canvas
+          class="game-canvas"
+          id="game-canvas"
+          width="1280"
+          height="720"
+          aria-hidden="true"
+        ></canvas>
+
+        <section class="title-screen" id="title-screen" aria-labelledby="game-title">
+          <p class="eyebrow">A TEMPORAL PUZZLE EXPERIENCE</p>
+          <h1 id="game-title">TIME<br><span>OFFSET</span></h1>
+          <p class="edition">G0525 <span>—</span> FIVE LEVELS. MANY TIMELINES.</p>
+
+          <div class="menu-actions">
+            <button class="button button-primary" id="start-button" type="button">
+              <span aria-hidden="true">▶</span>
+              START GAME
+            </button>
+            <button
+              class="button button-secondary"
+              id="instructions-button"
+              type="button"
+              aria-controls="instructions-screen"
+            >
+              INSTRUCTIONS
+            </button>
+          </div>
+
+          <p class="screen-message" id="screen-message" role="status" aria-live="polite">
+            READY WHEN YOU ARE
+          </p>
+        </section>
+
+        <section
+          class="instructions-screen"
+          id="instructions-screen"
+          aria-labelledby="instructions-heading"
+          hidden
+        >
+          <p class="panel-label">FIELD GUIDE / TEMPORAL BASICS</p>
+          <h2 id="instructions-heading">INSTRUCTIONS</h2>
+          <p>
+            In Time Offset, objects follow their own timelines. Changing an object's
+            time offset will make its movement or activation happen earlier or later
+            relative to the shared game clock. Finding the right timing will be key
+            to solving future puzzles.
+          </p>
+          <p class="phase-note">
+            This first phase is the title screen only. The time-offset mechanic and
+            playable levels have not been added yet.
+          </p>
+          <button class="button button-secondary" id="instructions-back-button" type="button">
+            ← BACK TO TITLE
+          </button>
+        </section>
+
+        <p class="frame-coordinate coordinate-top">TO // 01.00</p>
+        <p class="frame-coordinate coordinate-bottom">1280 × 720 <span>·</span> G0525</p>
+      </section>
+
+      <footer class="footer">
+        <span>TIME OFFSET <span class="footer-separator">/</span> G0525</span>
+        <span>PUZZLE <span class="footer-separator">/</span> PHASE 01</span>
+      </footer>
+    </main>
+  </body>
+</html>

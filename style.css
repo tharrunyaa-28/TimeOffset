@@ -1,0 +1,377 @@
+:root {
+  color-scheme: dark;
+  font-family: "DM Mono", "Courier New", monospace;
+  color: #e9edf6;
+  background: #10141e;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  --accent: #75e6dc;
+  --accent-warm: #ffb86b;
+  --muted: #98a1b5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgb(42 68 82 / 28%), transparent 58%),
+    #10141e;
+}
+
+button {
+  font: inherit;
+}
+
+.game-shell {
+  width: min(100% - 48px, 1120px);
+  margin: 0 auto;
+  padding: clamp(24px, 5vh, 52px) 0 24px;
+}
+
+.masthead,
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+}
+
+.masthead {
+  margin-bottom: 14px;
+}
+
+.project-code,
+.system-status,
+.footer {
+  margin: 0;
+}
+
+.project-code {
+  color: #d6deed;
+  font-weight: 500;
+}
+
+.project-code span,
+.footer-separator {
+  color: var(--accent);
+}
+
+.system-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.system-status span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px rgb(117 230 220 / 65%);
+}
+
+.game-frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid #3c5260;
+  background: #111a27;
+  box-shadow: 0 28px 80px rgb(0 0 0 / 38%);
+}
+
+.game-frame::before {
+  position: absolute;
+  z-index: -1;
+  inset: 12px;
+  border: 1px solid rgb(158 188 196 / 15%);
+  content: "";
+  pointer-events: none;
+}
+
+.game-canvas {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.title-screen,
+.instructions-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.title-screen[hidden],
+.instructions-screen[hidden] {
+  display: none;
+}
+
+.eyebrow,
+.edition,
+.screen-message,
+.panel-label {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+}
+
+.eyebrow {
+  margin: 0 0 15px;
+  color: var(--accent);
+}
+
+h1 {
+  margin: 0;
+  color: #f1f3f8;
+  font-family: "Arial Narrow", Impact, sans-serif;
+  font-size: clamp(60px, 10vw, 112px);
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  line-height: 0.8;
+  text-shadow: 0 6px 40px rgb(0 0 0 / 48%);
+}
+
+h1 span {
+  color: var(--accent);
+}
+
+.edition {
+  margin: 22px 0 30px;
+  color: #c0c9d9;
+}
+
+.edition span {
+  padding: 0 5px;
+  color: var(--accent-warm);
+}
+
+.menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.button {
+  display: inline-flex;
+  min-width: 188px;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 140ms ease;
+}
+
+.button:hover {
+  transform: translateY(-2px);
+}
+
+.button:active {
+  filter: brightness(0.9);
+  transform: translateY(0);
+}
+
+.button:focus-visible {
+  outline: 2px solid #f1f3f8;
+  outline-offset: 4px;
+}
+
+.button-primary {
+  color: #101b20;
+  background: var(--accent);
+}
+
+.button-primary:hover {
+  background: #a0f4eb;
+}
+
+.button-secondary {
+  border-color: #687a8b;
+  color: #e0e7f2;
+  background: rgb(17 26 39 / 82%);
+}
+
+.button-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.screen-message {
+  min-height: 14px;
+  margin: 20px 0 0;
+  color: #a5b1c4;
+}
+
+.instructions-screen {
+  z-index: 1;
+  overflow-y: auto;
+  justify-content: center;
+  padding: 32px 24px;
+  background: rgb(13 20 31 / 96%);
+}
+
+.instructions-screen .panel-label {
+  margin: 0 0 8px;
+  color: var(--accent);
+}
+
+.instructions-screen h2 {
+  margin: 0 0 18px;
+  color: #f1f3f8;
+  font-family: "Arial Narrow", Impact, sans-serif;
+  font-size: clamp(32px, 6vw, 52px);
+  letter-spacing: 0.1em;
+}
+
+.instructions-screen > p:not(.panel-label) {
+  width: min(610px, 100%);
+  margin: 0 0 12px;
+  color: #c4cede;
+  font-size: clamp(11px, 1.25vw, 14px);
+  line-height: 1.7;
+  text-align: left;
+}
+
+.instructions-screen .phase-note {
+  padding: 10px 12px;
+  border-left: 2px solid var(--accent-warm);
+  background: rgb(255 184 107 / 7%);
+}
+
+.instructions-screen .button {
+  margin-top: 12px;
+}
+
+.frame-coordinate {
+  position: absolute;
+  margin: 0;
+  color: #8290a1;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  pointer-events: none;
+}
+
+.coordinate-top {
+  top: 24px;
+  left: 28px;
+}
+
+.coordinate-bottom {
+  right: 28px;
+  bottom: 22px;
+}
+
+.coordinate-bottom span {
+  color: var(--accent);
+}
+
+.footer {
+  margin-top: 14px;
+  font-size: 9px;
+}
+
+@media (max-width: 600px) {
+  .game-shell {
+    width: min(100% - 24px, 1120px);
+    padding-top: 24px;
+  }
+
+  .masthead,
+  .footer {
+    font-size: 8px;
+    letter-spacing: 0.07em;
+  }
+
+  .title-screen {
+    padding: 26px 12px;
+  }
+
+  .eyebrow {
+    margin-bottom: 8px;
+    font-size: 7px;
+    letter-spacing: 0.13em;
+  }
+
+  h1 {
+    font-size: clamp(38px, 10vw, 60px);
+  }
+
+  .edition {
+    margin: 12px 0 16px;
+    font-size: 8px;
+    letter-spacing: 0.12em;
+  }
+
+  .menu-actions {
+    gap: 8px;
+  }
+
+  .button {
+    min-width: 132px;
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+
+  .screen-message {
+    margin-top: 12px;
+    font-size: 7px;
+  }
+
+  .instructions-screen {
+    padding: 20px 14px;
+  }
+
+  .instructions-screen > p:not(.panel-label) {
+    font-size: 10px;
+  }
+
+  .coordinate-top {
+    top: 16px;
+    left: 16px;
+  }
+
+  .coordinate-bottom {
+    right: 16px;
+    bottom: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
