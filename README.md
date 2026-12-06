@@ -315,3 +315,10 @@ all five level configurations, navigation/progress persistence, and audio and
 particle fallbacks. Browser QA confirms initialization, title and level
 navigation, pause/resume, restart controls, and the 16:9 application shell.
 The hands-on traversal of every level remains a manual verification item.
+
+## Release status
+
+The v1.0.0 release contains all five playable levels, the reusable time-offset
+engine, player physics and collision, puzzle and hazard systems, persistent
+level unlock navigation, DOM gameplay HUD, synthesized Web Audio, and bounded
+Canvas effects. External image and audio assets are not required.

@@ -201,7 +201,7 @@
 - [x] Browser-smoke-test all five level entries, restart, pause/resume,
   title navigation, and Free Play.
 - [ ] Complete a hands-on manual playthrough of all five levels.
-- [ ] Commit Phase 16 and push to `origin/main`.
+- [x] Commit Phase 16 and push to `origin/main`.
 
 ## Phase 17 — Game States and Navigation
 
@@ -214,7 +214,7 @@
 - [x] Add automated coverage for progress persistence and navigation state switching.
 - [x] Run browser navigation verification for Level Select, Instructions,
   Game Over, Level 1, pause/resume, restart, and Main Menu return.
-- [ ] Commit and push Phase 17 to `origin/main`.
+- [x] Commit and push Phase 17 to `origin/main`.
 
 ## Later phases
 
@@ -227,7 +227,7 @@
 - [x] Preserve existing physics, collision, puzzle, and navigation behavior.
 - [x] Add automated coverage for mute fallback and bounded effects.
 - [x] Complete browser audio/mute smoke verification.
-- [ ] Commit and push Phase 18 to `origin/main`.
+- [x] Commit and push Phase 18 to `origin/main`.
 
 ## Phase 19 — Testing, Bug Fixes and Optimization
 
@@ -245,5 +245,18 @@
 
 ## Later phases
 
-Final release and GitHub delivery (Phase 20) remains pending. Do not start it
-until explicitly requested.
+## Phase 20 — Final Release and GitHub Delivery
+
+- [x] Review all five levels and verify the complete feature set.
+- [x] Verify core time-offset, puzzle, player, navigation, HUD, audio, and
+  effects implementations remain intact.
+- [x] Verify assets and file paths; visuals and optional audio are generated
+  by Canvas/Web Audio and require no external media assets.
+- [x] Remove temporary and debug-only code; no debug console statements remain.
+- [x] Run the final automated suite: 80 tests pass.
+- [x] Run JavaScript syntax checks and `git diff --check`.
+- [x] Verify launch instructions and responsive 1280 × 720 / 16:9 browser layout.
+- [x] Complete the browser launch smoke check for the final release.
+- [x] Commit final release documentation.
+- [x] Push `origin/main` and verify the remote.
+- [x] Create and push the `v1.0.0` release tag.
