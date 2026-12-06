@@ -70,6 +70,11 @@ function createTimeBasicsState() {
     hide() {},
   };
   const levelCompleteScreen = { hidden: true };
+  const levelCompleteCopy = {
+    label: { textContent: "" },
+    title: { textContent: "" },
+    message: { textContent: "" },
+  };
   let completionFocusCount = 0;
   const state = new PlayingState({
     titleScreen: {},
@@ -90,13 +95,57 @@ function createTimeBasicsState() {
         completionFocusCount += 1;
       },
     },
+    levelCompleteCopy,
   });
   return {
     state,
     messages,
     timeOffsetSystem,
     levelCompleteScreen,
+    levelCompleteCopy,
     getCompletionFocusCount: () => completionFocusCount,
+  };
+}
+
+function createSynchronizationState() {
+  const messages = [];
+  const timeOffsetSystem = new TimeOffsetSystem();
+  const panel = {
+    update() {},
+    announce(message) {
+      messages.push(message);
+    },
+    hide() {},
+  };
+  const levelCompleteScreen = { hidden: true };
+  const levelCompleteCopy = {
+    label: { textContent: "" },
+    title: { textContent: "" },
+    message: { textContent: "" },
+  };
+  const state = new PlayingState({
+    titleScreen: {},
+    playingScreen: {
+      focus() {},
+      classList: { add() {}, remove() {} },
+    },
+    player: new Player(),
+    timeOffsetSystem,
+    timeControlPanel: panel,
+    levelConfig: GAME_CONFIG.levels.synchronization,
+    tutorialPanel: { hidden: true },
+    tutorialStepLabel: { textContent: "" },
+    tutorialMessage: { textContent: "" },
+    levelCompleteScreen,
+    levelCompleteRestartButton: { focus() {} },
+    levelCompleteCopy,
+  });
+  return {
+    state,
+    messages,
+    timeOffsetSystem,
+    levelCompleteScreen,
+    levelCompleteCopy,
   };
 }
 
@@ -347,6 +396,7 @@ test("Time Basics guides all ten objectives, unlocks the exit, completes, and re
     state,
     timeOffsetSystem,
     levelCompleteScreen,
+    levelCompleteCopy,
     getCompletionFocusCount,
   } = createTimeBasicsState();
   const platform = state.timeObjectsById.get("time-basics-platform");
@@ -417,6 +467,7 @@ test("Time Basics guides all ten objectives, unlocks the exit, completes, and re
   state.update(0, { input: createInput() });
   assert.equal(state.isLevelComplete, true);
   assert.equal(levelCompleteScreen.hidden, false);
+  assert.equal(levelCompleteCopy.title.textContent, "TIME BASICS COMPLETE");
   assert.equal(getCompletionFocusCount(), 1);
 
   state.restartLevel();
@@ -428,6 +479,104 @@ test("Time Basics guides all ten objectives, unlocks the exit, completes, and re
   assert.equal(state.manualSwitch.isActive, true);
   assert.equal(door.isPuzzleLocked, true);
   assert.equal(timeOffsetSystem.globalTime, 0);
+});
+
+test("Level 2 completes two distinct sync conditions and keeps the exit gated", () => {
+  const {
+    state,
+    timeOffsetSystem,
+    levelCompleteScreen,
+    levelCompleteCopy,
+  } = createSynchronizationState();
+  const [platformA, platformB] = GAME_CONFIG.levels.synchronization.platforms.map(
+    ({ id }) => state.timeObjectsById.get(id),
+  );
+  const door = state.timeObjectsById.get("sync-exit-door");
+
+  assert.equal(state.timeObjects.length, 4);
+  assert.equal(state.hazards.length, 1);
+  assert.equal(platformA.isTriggeredActive, false);
+  assert.equal(platformB.isTriggeredActive, true);
+  assert.equal(door.isPuzzleLocked, true);
+  state.enter();
+  assert.match(state.tutorialMessage.textContent, /Level 2.*timed exit/i);
+  state.player.x = GAME_CONFIG.levels.synchronization.exitTrigger.x;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.update(0, { input: createInput() });
+  assert.equal(state.isLevelComplete, false);
+
+  const manual = state.manualSwitch;
+  state.player.x = manual.x + manual.width / 2 - state.player.width / 2;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.update(0.01, { input: createInput(["e"]) });
+  assert.equal(platformA.isTriggeredActive, true);
+
+  timeOffsetSystem.setOffset(platformA.id, 0, { duration: 0 });
+  platformA.update();
+  timeOffsetSystem.update(2.7);
+  state.updateTimeObjects();
+  state.update(0, { input: createInput() });
+
+  assert.equal(platformA.y, GAME_CONFIG.levels.synchronization.puzzle.platformTargetY);
+  assert.equal(door.isScheduledOpen, true);
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 1);
+  assert.equal(door.isPuzzleLocked, true);
+  assert.match(state.tutorialMessage.textContent, /Align Platform B to A/i);
+
+  timeOffsetSystem.setOffset(platformB.id, 0, { duration: 0 });
+  platformB.update();
+  state.updateTimeObjects();
+  state.update(0, { input: createInput() });
+  assert.equal(platformB.y, GAME_CONFIG.levels.synchronization.puzzle.platformTargetY);
+  assert.equal(state.puzzleSystem.getStatus().isComplete, true);
+  assert.equal(door.isPuzzleLocked, false);
+  assert.equal(door.triggeredOpen, true);
+
+  state.player.x = GAME_CONFIG.levels.synchronization.exitTrigger.x;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.update(0, { input: createInput() });
+  assert.equal(state.isLevelComplete, true);
+  assert.equal(levelCompleteScreen.hidden, false);
+  assert.equal(levelCompleteCopy.title.textContent, "SYNCHRONIZATION COMPLETE");
+  assert.match(levelCompleteCopy.message.textContent, /aligned both platforms/i);
+
+  state.restartLevel();
+  assert.equal(state.isLevelComplete, false);
+  assert.equal(levelCompleteScreen.hidden, true);
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 0);
+  assert.equal(platformA.isTriggeredActive, false);
+  assert.equal(platformB.isTriggeredActive, true);
+  assert.equal(door.isPuzzleLocked, true);
+  assert.equal(timeOffsetSystem.globalTime, 0);
+});
+
+test("Level 2 hazard warning is avoidable and contact resets both sync objectives", () => {
+  const { state, timeOffsetSystem } = createSynchronizationState();
+  const hazard = state.hazards[0];
+  const platformA = state.timeObjectsById.get("sync-platform-a");
+  const platformB = state.timeObjectsById.get("sync-platform-b");
+  const door = state.timeObjectsById.get("sync-exit-door");
+
+  timeOffsetSystem.setOffset(hazard.id, 1.7, { duration: 0 });
+  hazard.update();
+  assert.equal(hazard.isWarning, true);
+  assert.equal(hazard.isDangerous, false);
+
+  timeOffsetSystem.setOffset(hazard.id, 2.5, { duration: 0 });
+  hazard.update();
+  assert.equal(hazard.isDangerous, true);
+  state.player.x = hazard.x;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.update(0, { input: createInput() });
+
+  assert.equal(state.player.respawnCount, 1);
+  assert.equal(state.player.x, GAME_CONFIG.player.startX);
+  assert.equal(state.hazardFailureFeedbackTime, GAME_CONFIG.hazards.failureFeedbackDuration);
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 0);
+  assert.equal(platformA.isTriggeredActive, false);
+  assert.equal(platformB.isTriggeredActive, true);
+  assert.equal(door.isPuzzleLocked, true);
+  assert.equal(timeOffsetSystem.getObject(hazard.id).timeOffset, -0.5);
 });
 
 test("active hazard contact safely recalls the player and resets the puzzle for recovery", () => {

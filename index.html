@@ -36,7 +36,10 @@
           <div class="menu-actions">
             <button class="button button-primary" id="start-button" type="button">
               <span aria-hidden="true">▶</span>
-              START LEVEL 1
+              START LEVEL 1 / TIME BASICS
+            </button>
+            <button class="button button-secondary" id="level-2-button" type="button">
+              START LEVEL 2 / SYNCHRONIZATION
             </button>
             <button class="button button-secondary" id="free-play-button" type="button">
               FREE PLAY / TEST BAY
@@ -65,13 +68,14 @@
           hidden
         >
           <div class="facility-caption">
-            <p class="panel-label">SECTOR 01 / OBJECT TIMELINE TEST BAY</p>
+            <p class="panel-label" id="playing-sector-label">SECTOR 01 / OBJECT TIMELINE TEST BAY</p>
             <h2 id="playing-heading">TEMPORAL RESEARCH FACILITY</h2>
             <p>
               A / D move · W / ↑ / Space jump. Press E at the platform switch
-              in Free Play. In Time Basics, follow the guided objectives to
-              synchronize the moving platform and timed exit door, then cross
-              the gap and reach the gate.
+              in Free Play or to power Platform A in Synchronization. In Time
+              Basics, follow the guided objectives to synchronize the moving
+              platform and timed exit door. In Level 2, align two platforms with
+              the timed exit and avoid the warning sweeper.
               Click a timed object or press E nearby to adjust its timeline;
               A / ← and D / → change the offset, Space confirms, and R resets it.
             </p>
@@ -126,9 +130,9 @@
             role="dialog"
             hidden
           >
-            <p class="panel-label">LEVEL 01 / OBJECTIVES COMPLETE</p>
+            <p class="panel-label" id="level-complete-label">LEVEL 01 / OBJECTIVES COMPLETE</p>
             <h2 id="level-complete-heading">TIME BASICS COMPLETE</h2>
-            <p>You synchronized the platform and door, crossed the lane, and reached the exit.</p>
+            <p id="level-complete-message">You synchronized the platform and door, crossed the lane, and reached the exit.</p>
             <div class="level-complete-actions">
               <button class="button button-primary" id="level-complete-restart-button" type="button">
                 REPLAY LEVEL
@@ -152,7 +156,8 @@
             In Time Offset, objects follow their own timelines. Changing an object's
             time offset makes its movement or activation happen earlier or later
             relative to the shared game clock. Start Level 1 for a guided tutorial,
-            or use Free Play to explore the synchronization test bay.
+            Level 2 for the synchronization challenge, or use Free Play to explore
+            the test bay.
           </p>
           <p>
             Time Basics guides movement, jumping, platform selection, advancing
@@ -161,6 +166,12 @@
             Left Arrow and D / Right Arrow, jump with W / Up Arrow / Space,
             activate the delayed platform with E, and adjust object offsets with
             E or a mouse click.
+          </p>
+          <p>
+            Level 2 has two independently timed platforms and a timed exit.
+            Power Platform A with E, click either platform to edit its offset,
+            then avoid the center-lane sweeper's amber warning and red danger
+            window while completing both synchronization conditions.
           </p>
           <p class="phase-note">
             Free Play includes a moving, independently timed hazard with an amber warning before
@@ -266,7 +277,7 @@
 
       <footer class="footer">
         <span>TIME OFFSET <span class="footer-separator">/</span> G0525</span>
-        <span>PUZZLE <span class="footer-separator">/</span> PHASE 14</span>
+        <span>PUZZLE <span class="footer-separator">/</span> PHASE 15</span>
       </footer>
     </main>
   </body>

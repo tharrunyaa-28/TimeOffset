@@ -11,6 +11,7 @@ import { resolveHorizontalCollision, resolveVerticalCollision, rectanglesOverlap
 import { createFacilityColliders } from "../src/systems/facility-collisions.js";
 import { PhysicsSystem } from "../src/systems/physics-system.js";
 import { drawTemporalFacility } from "../src/systems/temporal-facility.js";
+import { drawSynchronizationEnvironment } from "../src/systems/synchronization-environment.js";
 
 class TestInput {
   constructor() {
@@ -336,6 +337,42 @@ test("temporal facility draws distinct platforms, controls, switch, hazard, and 
   assert(labels.includes("SWITCH"));
   assert(labels.includes("EXIT"));
   assert(labels.includes("CAUTION / STATIC HAZARD MARKING"));
+  assert(calls.some(([type]) => type === "rectangle"));
+  assert(calls.some(([type]) => type === "circle"));
+  assert(calls.some(([type]) => type === "line"));
+});
+
+test("synchronization environment renders both platforms, the door, and its hazard", () => {
+  const calls = [];
+  const renderer = {
+    drawRectangle: (...args) => calls.push(["rectangle", ...args]),
+    drawText: (...args) => calls.push(["text", ...args]),
+    drawLine: (...args) => calls.push(["line", ...args]),
+    drawCircle: (...args) => calls.push(["circle", ...args]),
+  };
+  const object = (name) => ({
+    render() {
+      calls.push(["object", name]);
+    },
+  });
+
+  drawSynchronizationEnvironment(renderer, 12.5, {
+    platforms: [object("PLATFORM A"), object("PLATFORM B")],
+    door: object("EXIT"),
+    hazards: [object("SWEEPER")],
+    manualSwitch: object("SWITCH"),
+    floorSections: [],
+    isSwitchNearby: false,
+  });
+
+  const renderedObjects = calls
+    .filter(([type]) => type === "object")
+    .map(([, label]) => label);
+  assert.deepEqual(renderedObjects, ["PLATFORM A", "PLATFORM B", "SWEEPER", "SWITCH", "EXIT"]);
+  const labels = calls.filter(([type]) => type === "text").map(([, label]) => label);
+  assert(labels.includes("SECTOR 02 / SYNCHRONIZATION CHAMBER"));
+  assert(labels.includes("CROSSING A"));
+  assert(labels.includes("CROSSING B"));
   assert(calls.some(([type]) => type === "rectangle"));
   assert(calls.some(([type]) => type === "circle"));
   assert(calls.some(([type]) => type === "line"));

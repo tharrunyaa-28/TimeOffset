@@ -4,6 +4,7 @@ import { TimeControlPanel } from "./ui/time-control-panel.js";
 
 const canvas = document.querySelector("#game-canvas");
 const startButton = document.querySelector("#start-button");
+const level2Button = document.querySelector("#level-2-button");
 const freePlayButton = document.querySelector("#free-play-button");
 const instructionsButton = document.querySelector("#instructions-button");
 const instructionsScreen = document.querySelector("#instructions-screen");
@@ -14,8 +15,15 @@ const tutorialMessage = document.querySelector("#tutorial-message");
 const levelCompleteScreen = document.querySelector("#level-complete-screen");
 const levelCompleteRestartButton = document.querySelector("#level-complete-restart-button");
 const levelCompleteTitleButton = document.querySelector("#level-complete-title-button");
+const levelCompleteCopy = {
+  label: document.querySelector("#level-complete-label"),
+  title: document.querySelector("#level-complete-heading"),
+  message: document.querySelector("#level-complete-message"),
+};
 const titleScreen = document.querySelector("#title-screen");
 const playingScreen = document.querySelector("#playing-screen");
+const playingSectorLabel = document.querySelector("#playing-sector-label");
+const playingHeading = document.querySelector("#playing-heading");
 const playingBackButton = document.querySelector("#playing-back-button");
 const status = document.querySelector("#screen-message");
 const gameHUDElements = {
@@ -49,6 +57,7 @@ const timeControlPanelElements = {
 if (
   !(canvas instanceof HTMLCanvasElement) ||
   !(startButton instanceof HTMLButtonElement) ||
+  !(level2Button instanceof HTMLButtonElement) ||
   !(freePlayButton instanceof HTMLButtonElement) ||
   !(instructionsButton instanceof HTMLButtonElement) ||
   !(instructionsScreen instanceof HTMLElement) ||
@@ -59,8 +68,11 @@ if (
   !(levelCompleteScreen instanceof HTMLElement) ||
   !(levelCompleteRestartButton instanceof HTMLButtonElement) ||
   !(levelCompleteTitleButton instanceof HTMLButtonElement) ||
+  Object.values(levelCompleteCopy).some((element) => !(element instanceof HTMLElement)) ||
   !(titleScreen instanceof HTMLElement) ||
   !(playingScreen instanceof HTMLElement) ||
+  !(playingSectorLabel instanceof HTMLElement) ||
+  !(playingHeading instanceof HTMLElement) ||
   !(playingBackButton instanceof HTMLButtonElement) ||
   !(status instanceof HTMLElement) ||
   Object.entries(gameHUDElements).some(([name, element]) =>
@@ -80,6 +92,7 @@ const hud = new GameHUD(gameHUDElements);
 const game = new Game({
   canvas,
   startButton,
+  level2Button,
   freePlayButton,
   instructionsButton,
   instructionsScreen,
@@ -90,8 +103,11 @@ const game = new Game({
   levelCompleteScreen,
   levelCompleteRestartButton,
   levelCompleteTitleButton,
+  levelCompleteCopy,
   titleScreen,
   playingScreen,
+  playingSectorLabel,
+  playingHeading,
   playingBackButton,
   status,
   timeControlPanel,

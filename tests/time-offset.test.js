@@ -279,4 +279,21 @@ test("Game starts the shared time clock only while playing and exposes it to sta
     TIME_OFFSET_DEMO_STREAMS.map(({ id }) => game.timeOffsetSystem.getObject(id).timeOffset),
     [-2, 0, 2],
   );
+
+  const synchronizationClock = new TimeOffsetSystem();
+  let synchronizationObjectUpdates = 0;
+  game.synchronizationState = {
+    isPaused: false,
+    isLevelComplete: false,
+    timeOffsetSystem: synchronizationClock,
+    updateTimeObjects() {
+      synchronizationObjectUpdates += 1;
+    },
+  };
+  game.stateManager.currentName = "synchronization";
+  game.update(0.25);
+  assert.equal(synchronizationClock.globalTime, 0.25);
+  assert.equal(game.timeOffsetSystem.globalTime, 0.5);
+  assert.equal(game.stateContext.timeOffsetSystem, synchronizationClock);
+  assert.equal(synchronizationObjectUpdates, 1);
 });

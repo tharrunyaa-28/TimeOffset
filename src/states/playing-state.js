@@ -60,6 +60,8 @@ export class PlayingState {
   constructor({
     titleScreen,
     playingScreen,
+    playingSectorLabel = null,
+    playingHeading = null,
     player,
     timeOffsetSystem,
     timeControlPanel,
@@ -70,6 +72,7 @@ export class PlayingState {
     tutorialMessage = null,
     levelCompleteScreen = null,
     levelCompleteRestartButton = null,
+    levelCompleteCopy = null,
     triggerConfig = null,
     puzzleConfig = null,
   }) {
@@ -109,16 +112,20 @@ export class PlayingState {
 
     this.titleScreen = titleScreen;
     this.playingScreen = playingScreen;
+    this.playingSectorLabel = playingSectorLabel;
+    this.playingHeading = playingHeading;
     this.player = player;
     this.timeOffsetSystem = timeOffsetSystem;
     this.timeControlPanel = timeControlPanel;
     this.hud = hud;
     this.levelConfig = levelConfig;
+    this.isGuidedTutorial = Array.isArray(levelConfig?.tutorialSteps);
     this.tutorialPanel = tutorialPanel;
     this.tutorialStepLabel = tutorialStepLabel;
     this.tutorialMessage = tutorialMessage;
     this.levelCompleteScreen = levelCompleteScreen;
     this.levelCompleteRestartButton = levelCompleteRestartButton;
+    this.levelCompleteCopy = levelCompleteCopy;
     this.puzzleConfig = puzzleConfig ?? levelConfig?.puzzle ?? GAME_CONFIG.puzzles.testBay;
     triggerConfig ??= levelConfig
       ? {
@@ -289,11 +296,13 @@ export class PlayingState {
     const conditions = {
       "platform-activated": () =>
         platform.isTriggeredActive &&
-        (!this.levelConfig ||
+        (!this.isGuidedTutorial ||
           (this.tutorialStep >= 6 &&
             this.tutorialSwitchWasTurnedOff &&
             this.manualSwitch?.isActive === true)),
       "platform-door-synchronized": () => this.isPuzzleSynchronizationValid(),
+      "secondary-platform-synchronized": () =>
+        this.isSecondaryPlatformSynchronized(),
     };
     const objectives = puzzleConfig.objectives.map(({ id, name, condition }) => {
       const validate = conditions[condition];
@@ -312,6 +321,9 @@ export class PlayingState {
         this.score += scoring.objectivePoints;
         this.hud?.announce(`${objective.name}: +${scoring.objectivePoints} points.`);
         this.timeControlPanel.announce(`${objective.name} / OBJECTIVE COMPLETE.`);
+        if (this.levelConfig && !this.isGuidedTutorial) {
+          this.renderTutorialStep();
+        }
         if (status.isComplete) {
           door.setPuzzleLocked(false);
           if (this.levelConfig) {
@@ -338,15 +350,43 @@ export class PlayingState {
       synchronizationToleranceSeconds } = this.puzzleConfig;
     const platform = this.timeObjectsById.get(platformId);
     const door = this.timeObjectsById.get(doorId);
+    const targetOffset = this.levelConfig?.targetPlatformOffset;
     return (
       platform.isTriggeredActive &&
       isWithinTolerance(platform.y, platformTargetY, platformPositionTolerance) &&
       door.isScheduledOpen &&
-      (!this.levelConfig ||
-        Math.abs(platform.timeline.targetOffset - this.levelConfig.targetPlatformOffset) < 1e-9) &&
+      (!Number.isFinite(targetOffset) ||
+        Math.abs(platform.timeline.targetOffset - targetOffset) < 1e-9) &&
       areObjectsSynchronized(
         [platform, door],
         synchronizationToleranceSeconds,
+      )
+    );
+  }
+
+  isSecondaryPlatformSynchronized() {
+    const condition = this.puzzleConfig.secondarySynchronization;
+    if (!condition) {
+      return false;
+    }
+    const platform = this.timeObjectsById.get(condition.platformId);
+    const primaryPlatform = this.timeObjectsById.get(condition.primaryPlatformId);
+    return (
+      platform?.isTriggeredActive === true &&
+      primaryPlatform?.isTriggeredActive === true &&
+      isWithinTolerance(
+        platform.y,
+        condition.platformTargetY,
+        condition.platformPositionTolerance,
+      ) &&
+      isWithinTolerance(
+        primaryPlatform.y,
+        this.puzzleConfig.platformTargetY,
+        this.puzzleConfig.platformPositionTolerance,
+      ) &&
+      areObjectsSynchronized(
+        [platform, primaryPlatform],
+        this.puzzleConfig.synchronizationToleranceSeconds,
       )
     );
   }
@@ -358,6 +398,33 @@ export class PlayingState {
   }
 
   createTimeObjects(timeOffsetSystem) {
+    if (this.levelConfig?.platforms) {
+      const platforms = this.levelConfig.platforms.map((platformConfig) => {
+        const platform = new TimePlatform({
+          ...platformConfig,
+          timeOffsetSystem,
+          movementDuration: this.puzzleConfig.platformMovementDuration,
+          waitingDuration: this.puzzleConfig.platformWaitingDuration,
+        });
+        this.timeObjectsById.set(platform.id, platform);
+        return platform;
+      });
+      const door = new TimeDoor({
+        ...this.levelConfig.door,
+        timeOffsetSystem,
+        activationDelay: this.puzzleConfig.doorActivationDelay,
+        activationDuration: this.puzzleConfig.doorActivationDuration,
+        deactivationDelay: this.puzzleConfig.doorDeactivationDelay,
+        puzzleLocked: true,
+      });
+      const hazards = this.levelConfig.hazards.map((hazardConfig) => {
+        const hazard = new TimeHazard({ ...hazardConfig, timeOffsetSystem });
+        this.timeObjectsById.set(hazard.id, hazard);
+        return hazard;
+      });
+      this.timeObjectsById.set(door.id, door);
+      return [...platforms, door, ...hazards];
+    }
     if (this.levelConfig) {
       const { platform: platformConfig, door: doorConfig } = this.levelConfig;
       const platform = new TimePlatform({
@@ -502,6 +569,15 @@ export class PlayingState {
     this.restartLevel();
     this.titleScreen.hidden = true;
     this.playingScreen.hidden = false;
+    if (this.playingSectorLabel) {
+      this.playingSectorLabel.textContent = this.levelConfig
+        ? `SECTOR ${String(this.levelConfig.levelNumber).padStart(2, "0")} / ${this.levelConfig.label}`
+        : "SECTOR 01 / OBJECT TIMELINE TEST BAY";
+    }
+    if (this.playingHeading) {
+      this.playingHeading.textContent =
+        this.levelConfig?.arenaTitle ?? "TEMPORAL RESEARCH FACILITY";
+    }
     this.playingScreen.classList.remove("time-control-active");
     this.timeControlPanel.hide();
     if (this.tutorialPanel) {
@@ -577,7 +653,7 @@ export class PlayingState {
         (this.levelConfig || (switchDistance < objectDistance && switchDistance < deviceDistance))
       ) {
         suppressPlayerInput = true;
-        if (this.levelConfig && this.tutorialStep < 6) {
+        if (this.isGuidedTutorial && this.tutorialStep < 6) {
           this.timeControlPanel.announce("Finish the platform timing lesson before operating the switch.");
         } else if (this.manualSwitch.interact()) {
           this.triggerSystem.emit(this.manualSwitch.id, {
@@ -652,14 +728,16 @@ export class PlayingState {
       platform: this.timeObjectsById.get(this.puzzleConfig.platformId),
       door: this.timeObjectsById.get(this.puzzleConfig.doorId),
     });
-    if (this.levelConfig) {
+    if (this.isGuidedTutorial) {
       this.updateTutorial({ wasGrounded, jumpPressed });
-      if (
-        this.tutorialStep === 9 &&
-        rectanglesOverlap(this.player, this.levelConfig.exitTrigger)
-      ) {
-        this.completeLevel();
-      }
+    }
+    if (
+      this.levelConfig?.exitTrigger &&
+      this.puzzleSystem.getStatus().isComplete &&
+      (!this.isGuidedTutorial || this.tutorialStep === 9) &&
+      rectanglesOverlap(this.player, this.levelConfig.exitTrigger)
+    ) {
+      this.completeLevel();
     }
     this.updateHud();
   }
@@ -675,26 +753,47 @@ export class PlayingState {
     this.timeControlPanel.hide();
 
     this.manualSwitch.reset();
-    this.pressureSwitch.setActive(false);
+    this.manualSwitchProximity.isInside = false;
+    this.pressureSwitch?.setActive(false);
     this.objectiveConditions.manual = false;
     this.objectiveConditions.pressure = false;
-    this.delayedActivation.cancel();
+    this.delayedActivation?.cancel();
     this.objectiveTrigger.reset();
 
-    const platform = this.timeObjectsById.get(this.puzzleConfig.platformId);
-    platform.setMotionPaused(false);
-    platform.setTriggeredActive(false);
-    platform.reset({ duration: 0 });
-    platform.update();
+    if (this.levelConfig) {
+      for (const object of this.timeObjects) {
+        if (object instanceof TimePlatform) {
+          object.setMotionPaused(false);
+          object.setTriggeredActive(object.startActivated);
+        } else if (object instanceof TimeDoor) {
+          object.setPuzzleLocked(object.id === this.puzzleConfig.doorId);
+          object.setTriggeredOpen(false);
+        } else if (object instanceof TimeControlledLight) {
+          object.setTriggeredActive(false);
+        }
+        object.reset({ duration: 0 });
+        object.update();
+      }
+      if (this.levelConfig.initialSwitchActive) {
+        this.manualSwitch.setActive(true);
+      }
+    } else {
+      const platform = this.timeObjectsById.get(this.puzzleConfig.platformId);
+      platform.setMotionPaused(false);
+      platform.setTriggeredActive(false);
+      platform.reset({ duration: 0 });
+      platform.update();
 
-    const indicator = this.timeObjectsById.get("facility-indicator");
-    indicator.setTriggeredActive(false);
-    const door = this.timeObjectsById.get(this.puzzleConfig.doorId);
-    door.setPuzzleLocked(true);
-    door.reset({ duration: 0 });
-    door.update();
+      const indicator = this.timeObjectsById.get("facility-indicator");
+      indicator.setTriggeredActive(false);
+      const door = this.timeObjectsById.get(this.puzzleConfig.doorId);
+      door.setPuzzleLocked(true);
+      door.reset({ duration: 0 });
+      door.update();
+    }
 
     this.puzzleSystem.reset();
+    this.renderTutorialStep();
     this.refreshColliders();
     this.timeControlPanel.announce(
       `${hazard.displayName} contact. Safe respawn; puzzle objectives reset. Watch the warning window.`,
@@ -792,6 +891,17 @@ export class PlayingState {
     if (!this.levelConfig || !this.tutorialStepLabel || !this.tutorialMessage) {
       return;
     }
+    if (!this.isGuidedTutorial) {
+      const status = this.puzzleSystem.getStatus();
+      const hintIndex = Math.min(status.completedCount, this.levelConfig.hints.length - 1);
+      this.tutorialStepLabel.textContent =
+        `LEVEL ${String(this.levelConfig.levelNumber).padStart(2, "0")} / ${this.levelConfig.label} ${status.completedCount} / ${status.totalCount}`;
+      this.tutorialMessage.textContent =
+        status.completedCount === 0
+          ? `${this.levelConfig.introduction} ${this.levelConfig.hints[hintIndex]}`
+          : this.levelConfig.hints[hintIndex];
+      return;
+    }
     this.tutorialStepLabel.textContent =
       `GUIDED OBJECTIVE ${this.tutorialStep + 1} / ${this.levelConfig.tutorialSteps.length}`;
     this.tutorialMessage.textContent =
@@ -868,8 +978,13 @@ export class PlayingState {
     }
     this.isLevelComplete = true;
     this.levelCompleteScreen.hidden = false;
+    if (this.levelCompleteCopy && this.levelConfig?.completion) {
+      this.levelCompleteCopy.label.textContent = this.levelConfig.completion.label;
+      this.levelCompleteCopy.title.textContent = this.levelConfig.completion.title;
+      this.levelCompleteCopy.message.textContent = this.levelConfig.completion.message;
+    }
     this.levelCompleteRestartButton.focus();
-    this.hud?.announce("Time Basics complete. The exit is reached.");
+    this.hud?.announce(`${this.levelConfig?.label ?? "Level"} complete. The exit is reached.`);
     this.updateHud();
     return true;
   }
@@ -913,7 +1028,7 @@ export class PlayingState {
       throw new TypeError("Only a registered time-controlled object can be selected.");
     }
     if (
-      this.levelConfig &&
+      this.isGuidedTutorial &&
       (this.tutorialStep < 3 || object.id !== this.puzzleConfig.platformId)
     ) {
       this.timeControlPanel.announce("Approach the delayed platform when the tutorial directs you.");
@@ -928,7 +1043,7 @@ export class PlayingState {
     this.timeControlPanel.announce(
       `${object.displayName} selected. Use A or left arrow to advance, D or right arrow to delay, Space to confirm, or R to reset.`,
     );
-    if (this.levelConfig && this.tutorialStep === 3) {
+    if (this.isGuidedTutorial && this.tutorialStep === 3) {
       this.advanceTutorial(4);
     }
     return true;
@@ -1009,7 +1124,7 @@ export class PlayingState {
       this.puzzleSystem.getStatus(),
       this.puzzleConfig.synchronizationToleranceSeconds,
       this.isPuzzleSynchronizationValid(),
-      this.levelConfig ? "TIME BASICS" : "TEST BAY",
+      this.levelConfig?.label ?? "TEST BAY",
       this.levelConfig ? "EXIT GATE" : "EXIT",
     );
     if (this.pressureSwitch) {

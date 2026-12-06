@@ -75,6 +75,16 @@ reaching the far side displays a completion screen with working replay and
 title-navigation actions. Free Play remains available from the title screen
 and continues to open the existing synchronization test bay.
 
+Phase 15 adds **Synchronization**, a second playable level available from the
+title screen. It has two independently offset moving platforms, a timed exit
+door, and a predictable sweeping hazard with visible warning and danger states.
+Power Platform A with the nearby switch, synchronize it with the door during
+its upper-position window, then synchronize Platform B with Platform A. Both
+conditions must be completed before the gate opens. Hazard contact safely
+respawns the player and resets the level's puzzle timing for another attempt.
+The level has a short introduction, progress-sensitive hints, and its own
+completion and replay flow; Time Basics and test-bay Free Play remain separate.
+
 ## Objective and planned mechanics
 
 The planned objective is to solve single-screen puzzles by changing when
@@ -107,6 +117,7 @@ status from the playing state.
 ## Controls
 
 - **Start Level 1** — opens the guided Time Basics tutorial.
+- **Start Level 2 / Synchronization** — opens the two-platform challenge.
 - **Free Play / Test Bay** — opens the existing synchronization test bay.
 - **Instructions** — opens the concept and phase-scope panel.
 - **Back to Title** — returns from the instructions panel or training area.
@@ -120,12 +131,13 @@ status from the playing state.
 - **Pressure plate** — stand on the marked plate to pause its linked platform;
   step off to resume it only if the manual switch is active.
 - **Sweeping hazard** — avoid its amber warning and red active window. Contact
-  safely recalls the player and resets the test-bay puzzle for another attempt.
+  safely recalls the player and resets the active puzzle for another attempt.
 - **Pause / Resume** — freeze or resume simulation with the HUD button.
 - **Restart** — reset the player, puzzle objects, objectives, elapsed timer,
   and score with the HUD button.
 - **Level completion** — reach the marked exit after synchronizing the platform
-  and timed door; choose Replay Level or Back to Title.
+  and timed door; in Level 2, complete both synchronization conditions. Choose
+  Replay Level or Back to Title.
 - **Mouse click** — select any visible time-controlled object.
 - **A / Left Arrow**, **D / Right Arrow** — adjust the selected offset by
   0.25 seconds per key press while the object-control panel is active. Player
@@ -186,13 +198,15 @@ Open `http://localhost:8000/`. The project has no dependency-install step.
   and Canvas rendering for the environment and timing demo
 - `src/systems/time-basics-environment.js` — the focused single-platform
   training-lane renderer
+- `src/systems/synchronization-environment.js` — the dual-platform Level 2
+  arena renderer
 - `src/systems/trigger-system.js` — reusable event connections, proximity,
   timed activation, and multi-condition objective triggers
 - `src/systems/puzzle-system.js` — reusable puzzle objectives, tolerance
   comparisons, synchronization checks, and aggregate progress
 - `src/utils/time-patterns.js` — repeatable movement and activation cycles
 - `src/states/` — title and reusable playing-state logic for Time Basics and
-  test-bay free play
+  Synchronization, plus test-bay free play
 - `src/ui/time-control-panel.js`, `src/ui/puzzle-status.js`, `src/ui/game-hud.js` —
   accessible live offset/time-state display, Canvas puzzle feedback, and DOM
   gameplay HUD
@@ -233,3 +247,7 @@ Phase 14 also requires sequential tutorial gating, safe movement and jump
 lessons, independent offset changes, visible platform motion, switch toggling,
 platform/door synchronization, locked-exit gating, gap traversal, completion,
 restart/title navigation, and continued test-bay free play.
+Phase 15 also requires independent control of both platforms, the two distinct
+synchronization conditions, timed-door windows, predictable hazard warnings
+and recovery, locked-exit gating until both objectives complete, Level 2
+completion/restart, and continued Level 1 and Free Play behavior.

@@ -167,8 +167,24 @@
   diff and update project documentation.
 - [x] Commit and push Phase 14 to `origin/main`; verify the remote branch.
 
+## Phase 15 — Level 2: Synchronization
+
+- [x] Add a distinct arena with two independently timed platforms, a timed exit
+  door, and a predictable warning hazard.
+- [x] Add a title-screen entry, brief level introduction, progress-sensitive
+  hints, dynamic completion text, replay, and title navigation.
+- [x] Require the first platform to synchronize with the door, then require
+  the second platform to synchronize with the first before unlocking the exit.
+- [x] Add safe hazard recovery that resets both synchronization objectives
+  while preserving Time Basics and test-bay behavior.
+- [x] Test both synchronization conditions, exit gating, hazard warning and
+  recovery, level completion/restart, and the new environment renderer.
+- [x] Run full tests and browser checks; review the Phase 15 diff and update
+  project documentation.
+- [x] Commit and push Phase 15 to `origin/main`; verify the remote branch.
+
 ## Later phases
 
-Levels 2–5 and level-select progression are not implemented yet. Time Basics
-and test-bay Free Play are available. Wait for explicit phase instructions
-before adding later-phase gameplay.
+Levels 3–5 and level-select progression are not implemented yet. Time Basics,
+Synchronization, and test-bay Free Play are available. Wait for explicit phase
+instructions before adding later-phase gameplay.
