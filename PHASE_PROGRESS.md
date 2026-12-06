@@ -117,7 +117,7 @@
 - [x] Test failed alignment and offset-based correction, objective completion,
   platform pause composition, and exit-gate unlock; update documentation.
 - [x] Run browser verification and review the complete Phase 11 diff.
-- [ ] Commit and push Phase 11 to `origin/main`; stop before Phase 12.
+- [x] Commit and push Phase 11 to `origin/main`; verified the remote branch.
 
 ## Later phases
 
