@@ -131,7 +131,7 @@
 - [x] Test cycle boundaries, warning windows, independent offsets, movement,
   collision, puzzle reset, and safe retry; update README and instructions.
 - [x] Run browser verification and review the complete Phase 12 diff.
-- [ ] Commit and push Phase 12 to `origin/main`; verify the remote branch.
+- [x] Commit and push Phase 12 to `origin/main`; verify the remote branch.
 
 ## Later phases
 
