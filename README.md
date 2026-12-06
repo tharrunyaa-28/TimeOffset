@@ -11,18 +11,20 @@ progressively harder levels.
 
 Phases 01–04 established the responsive Canvas application, title and
 instructions screens, core game loop, reusable rendering tools, and futuristic
-temporal research facility. Phase 05 adds a player character with left/right
-movement, jumping, falling, and floor landing, plus visible feedback when E is
-pressed near the cyan time-control device.
+temporal research facility. Phase 05 added the player and basic movement.
+Phase 06 adds accelerated movement, friction, jump/landing physics, solid
+platform and barrier collisions, and safe respawn after falling out of bounds.
 
 The facility preview includes synchronized, delayed, and advanced platforms;
 a master clock; a time-control device; a switch; a static hazard marking; and a
 clearly marked exit. Cyan, orange, purple, red, and green distinguish object
-types and locations. The player can currently walk and jump on the arena floor;
-raised platforms, switches, hazards, and exits remain visual scenery. The
-time-device interaction confirms proximity only and does not change object
-timing. The five playable levels, time-offset mechanic, score, timer, pause,
-win, and lose states have not been implemented.
+types and locations. The player can land on the platforms and collides with
+their supports and the closed exit door. Moving-platform collision is supported
+by the physics system when a collider supplies its previous and current
+positions; no moving platform is active yet. Switches, hazards, and time-device
+effects remain inactive, and pressing E only gives proximity feedback. The
+five playable levels, time-offset mechanic, score, timer, pause, win, and lose
+states have not been implemented.
 
 ## Objective and planned mechanics
 
@@ -73,7 +75,8 @@ Open `http://localhost:8000/`. The project has no dependency-install step.
 - `src/core/` — delta-time animation loop, keyboard/pointer input, responsive
   Canvas renderer and drawing helpers, state transitions, and cached image/audio loading
 - `src/entities/` — the player character, movement, jumping, and rendering
-- `src/systems/` — reusable Canvas rendering for the temporal facility environment
+- `src/systems/` — facility collision layout, reusable AABB collision helpers,
+  delta-time physics, and Canvas rendering for the environment
 - `src/states/` — title and playing screen states
 - `tests/` — automated Node.js core architecture tests
 - `package.json` — ES module configuration and built-in test command
@@ -89,5 +92,6 @@ npm test
 
 Browser checks should confirm that the title screen loads, Start Game switches
 to the player training area and back, Instructions opens and closes, movement,
-jumping, landing, device feedback, the 1280 × 720 Canvas and its 16:9 resize
-behavior, and that there are no console errors.
+jumping, platform landing and underside/side collisions, door and boundary
+blocking, safe fall respawn, device feedback, the 1280 × 720 Canvas and its
+16:9 resize behavior, and that there are no console errors.

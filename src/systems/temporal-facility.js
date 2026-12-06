@@ -1,17 +1,20 @@
 import { GAME_CONFIG } from "../config.js";
+import { FACILITY_LAYOUT } from "./facility-collisions.js";
 
 const colors = GAME_CONFIG.colors;
 
 export function drawFacilityShell(renderer) {
+  const floor = FACILITY_LAYOUT.floor;
+  const { minX, maxX } = GAME_CONFIG.player;
   renderer.drawRectangle(38, 38, 1204, 644, "rgba(10, 19, 30, 0.56)", colors.facilityFrame, 3);
   renderer.drawRectangle(48, 48, 1184, 88, colors.facilityHeader, colors.facilitySteel, 2);
   renderer.drawRectangle(48, 136, 1184, 454, "rgba(12, 24, 37, 0.7)", colors.facilitySteel, 2);
-  renderer.drawRectangle(48, 590, 1184, 78, colors.facilityFloor, colors.facilitySteel, 2);
-  renderer.drawRectangle(48, 590, 1184, 7, colors.accent);
+  renderer.drawRectangle(floor.x, floor.y, floor.width, floor.height, colors.facilityFloor, colors.facilitySteel, 2);
+  renderer.drawRectangle(floor.x, floor.y, floor.width, 7, colors.accent);
 
   renderer.drawLine(66, 122, 1214, 122, "rgba(117, 230, 220, 0.3)", 2);
-  renderer.drawLine(72, 152, 72, 576, colors.facilitySteel);
-  renderer.drawLine(1208, 152, 1208, 576, colors.facilitySteel);
+  renderer.drawLine(minX, 152, minX, 576, colors.facilitySteel);
+  renderer.drawLine(maxX, 152, maxX, 576, colors.facilitySteel);
 
   for (let index = 0; index < 12; index += 1) {
     const x = 82 + index * 100;
@@ -30,9 +33,32 @@ export function drawFacilityShell(renderer) {
 }
 
 export function drawPlatform(renderer, x, y, width, accent, label) {
-  renderer.drawRectangle(x + 18, y + 26, 15, 70, colors.facilitySupport, colors.facilitySteel);
-  renderer.drawRectangle(x + width - 33, y + 26, 15, 70, colors.facilitySupport, colors.facilitySteel);
-  renderer.drawRectangle(x, y, width, 27, colors.facilityPlatform, colors.facilitySteel, 2);
+  const support = FACILITY_LAYOUT.platformSupport;
+  renderer.drawRectangle(
+    x + support.leftInset,
+    y + support.topOffset,
+    support.width,
+    support.height,
+    colors.facilitySupport,
+    colors.facilitySteel,
+  );
+  renderer.drawRectangle(
+    x + width - support.rightInset,
+    y + support.topOffset,
+    support.width,
+    support.height,
+    colors.facilitySupport,
+    colors.facilitySteel,
+  );
+  renderer.drawRectangle(
+    x,
+    y,
+    width,
+    FACILITY_LAYOUT.platformSurfaceHeight,
+    colors.facilityPlatform,
+    colors.facilitySteel,
+    2,
+  );
   renderer.drawRectangle(x, y, width, 5, accent);
   renderer.drawLine(x + 12, y + 18, x + width - 12, y + 18, "rgba(191, 212, 224, 0.2)");
   renderer.drawText(label, x + width / 2, y - 10, accent, "10px monospace", "center");
@@ -105,14 +131,14 @@ export function drawSwitch(renderer, x, y) {
   renderer.drawText("SWITCH", x + 39, y + 59, colors.orange, "9px monospace", "center");
 }
 
-export function drawExitDoor(renderer, x, y) {
-  renderer.drawRectangle(x, y, 102, 250, colors.facilityMachine, colors.green, 4);
-  renderer.drawRectangle(x + 12, y + 14, 78, 218, "#101c29", colors.facilitySteel, 2);
-  renderer.drawLine(x + 51, y + 16, x + 51, y + 230, colors.facilitySteel);
-  renderer.drawRectangle(x + 21, y + 34, 60, 8, colors.green);
-  renderer.drawCircle(x + 73, y + 126, 5, colors.green);
-  renderer.drawRectangle(x - 8, y + 250, 118, 10, colors.facilitySteel);
-  renderer.drawText("EXIT", x + 51, y - 12, colors.green, "12px monospace", "center");
+export function drawExitDoor(renderer, x, y, width = 102, height = 250) {
+  renderer.drawRectangle(x, y, width, height, colors.facilityMachine, colors.green, 4);
+  renderer.drawRectangle(x + 12, y + 14, width - 24, height - 32, "#101c29", colors.facilitySteel, 2);
+  renderer.drawLine(x + width / 2, y + 16, x + width / 2, y + height - 20, colors.facilitySteel);
+  renderer.drawRectangle(x + 21, y + 34, width - 42, 8, colors.green);
+  renderer.drawCircle(x + width - 29, y + 126, 5, colors.green);
+  renderer.drawRectangle(x - 8, y + height, width + 16, 10, colors.facilitySteel);
+  renderer.drawText("EXIT", x + width / 2, y - 12, colors.green, "12px monospace", "center");
 }
 
 export function drawTemporalFacility(renderer, timeSeconds, deviceActive = false) {
@@ -125,16 +151,24 @@ export function drawTemporalFacility(renderer, timeSeconds, deviceActive = false
   renderer.drawLine(156, 284, 228, 284, colors.facilitySteel, 2);
   renderer.drawText("TURBINE HOUSING", 192, 354, colors.facilityMuted, "9px monospace", "center");
 
-  drawPlatform(renderer, 126, 462, 242, colors.accent, "SYNCHRONIZED PLATFORM");
-  drawPlatform(renderer, 490, 434, 260, colors.orange, "DELAYED PLATFORM");
-  drawPlatform(renderer, 872, 462, 226, colors.purple, "ADVANCED PLATFORM");
+  for (const platform of FACILITY_LAYOUT.platforms) {
+    drawPlatform(
+      renderer,
+      platform.x,
+      platform.y,
+      platform.width,
+      colors[platform.color],
+      platform.label,
+    );
+  }
 
   drawTimeDevice(renderer, 390, 548, colors.accent, "TIME CONTROL", deviceActive);
   drawTemporalBlock(renderer, 218, 414, colors.accent, "SYNC");
   drawTemporalBlock(renderer, 594, 386, colors.orange, "DELAYED");
   drawTemporalBlock(renderer, 957, 414, colors.purple, "ADVANCED");
   drawSwitch(renderer, 630, 520);
-  drawExitDoor(renderer, 1104, 338);
+  const door = FACILITY_LAYOUT.exitDoor;
+  drawExitDoor(renderer, door.x, door.y, door.width, door.height);
 
   renderer.drawRectangle(882, 580, 112, 10, colors.hazard);
   renderer.drawRectangle(894, 577, 10, 16, colors.facilityText);

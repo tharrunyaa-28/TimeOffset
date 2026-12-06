@@ -7,6 +7,9 @@ import { InputManager } from "../src/core/input-manager.js";
 import { Renderer } from "../src/core/renderer.js";
 import { StateManager } from "../src/core/state-manager.js";
 import { Player } from "../src/entities/player.js";
+import { resolveHorizontalCollision, resolveVerticalCollision, rectanglesOverlap } from "../src/systems/collision.js";
+import { createFacilityColliders } from "../src/systems/facility-collisions.js";
+import { PhysicsSystem } from "../src/systems/physics-system.js";
 import { drawTemporalFacility } from "../src/systems/temporal-facility.js";
 
 class TestInput {
@@ -38,52 +41,62 @@ class TestInput {
   }
 }
 
+function createPlayerHarness(colliders = createFacilityColliders()) {
+  return {
+    player: new Player(),
+    input: new TestInput(),
+    physics: new PhysicsSystem(),
+    colliders,
+  };
+}
+
 test("player movement updates position, facing, and animation state", () => {
-  const player = new Player();
-  const input = new TestInput();
+  const { player, input, physics, colliders } = createPlayerHarness();
+  player.x = 400;
   const startX = player.x;
 
   input.press("d");
-  player.update(0.1, input);
-  assert.equal(player.x, startX + 27);
-  assert.equal(player.velocityX, 270);
+  player.update(0.1, input, physics, colliders);
+  assert.ok(player.x > startX);
+  assert.ok(player.velocityX > 0 && player.velocityX < GAME_CONFIG.player.moveSpeed);
   assert.equal(player.facing, 1);
   assert.equal(player.state, "walking");
 
   input.release("d");
   input.press("ArrowLeft");
-  player.update(0.1, input);
+  player.update(0.2, input, physics, colliders);
   assert.equal(player.facing, -1);
   assert.equal(player.state, "walking");
 
   input.release("ArrowLeft");
-  player.update(0.1, input);
-  assert.equal(player.velocityX, 0);
+  for (let frame = 0; frame < 20; frame += 1) {
+    player.update(0.1, input, physics, colliders);
+  }
+  assert.ok(Math.abs(player.velocityX) < 1e-8);
   assert.equal(player.state, "idle");
 });
 
 test("player jumps once, transitions to falling, and lands on the floor", () => {
-  const player = new Player();
-  const input = new TestInput();
+  const { player, input, physics, colliders } = createPlayerHarness();
   const floorPosition = player.y;
 
   input.press(" ");
-  player.update(0.1, input);
+  player.update(0.1, input, physics, colliders);
   assert.equal(player.isGrounded, false);
   assert.equal(player.state, "jumping");
   assert.ok(player.y < floorPosition);
   input.endFrame();
 
-  for (let frame = 0; frame < 4; frame += 1) {
-    player.update(0.1, input);
+  for (let frame = 0; frame < 10 && player.state === "jumping"; frame += 1) {
+    player.update(0.1, input, physics, colliders);
   }
   assert.equal(player.state, "falling");
   const fallingY = player.y;
-  player.update(0.1, input);
+  player.update(0.1, input, physics, colliders);
   assert.ok(player.y > fallingY);
 
   for (let frame = 0; frame < 20 && !player.isGrounded; frame += 1) {
-    player.update(0.1, input);
+    player.update(0.1, input, physics, colliders);
   }
   assert.equal(player.isGrounded, true);
   assert.equal(player.y, floorPosition);
@@ -91,22 +104,22 @@ test("player jumps once, transitions to falling, and lands on the floor", () => 
   assert.equal(player.state, "idle");
 
   input.press("w");
-  player.update(0.1, input);
+  player.update(0.1, input, physics, colliders);
   assert.equal(player.state, "jumping");
   input.endFrame();
   input.press("w");
-  player.update(0.1, input);
+  player.update(0.1, input, physics, colliders);
   assert.equal(player.state, "jumping");
   assert.notEqual(player.velocityY, -GAME_CONFIG.player.jumpVelocity);
 });
 
 test("player stays inside horizontal arena boundaries", () => {
-  const player = new Player();
-  const input = new TestInput();
+  const floor = { id: "test-floor", x: 0, y: 590, width: 1280, height: 130 };
+  const { player, input, physics, colliders } = createPlayerHarness([floor]);
 
   input.press("d");
   for (let frame = 0; frame < 100; frame += 1) {
-    player.update(0.1, input);
+    player.update(0.1, input, physics, colliders);
   }
   assert.equal(player.x, GAME_CONFIG.player.maxX - player.width);
   assert.equal(player.velocityX, 0);
@@ -115,7 +128,7 @@ test("player stays inside horizontal arena boundaries", () => {
   input.release("d");
   input.press("a");
   for (let frame = 0; frame < 100; frame += 1) {
-    player.update(0.1, input);
+    player.update(0.1, input, physics, colliders);
   }
   assert.equal(player.x, GAME_CONFIG.player.minX);
   assert.equal(player.velocityX, 0);
@@ -123,15 +136,16 @@ test("player stays inside horizontal arena boundaries", () => {
 });
 
 test("time-device interaction gives range-based temporary feedback", () => {
-  const player = new Player();
+  const { player, input, physics, colliders } = createPlayerHarness();
   const target = GAME_CONFIG.interaction.timeControl;
-  const input = new TestInput();
 
   player.x = target.x - player.width / 2;
   assert.equal(player.interactWith(target), true);
   assert.equal(player.deviceActive, true);
   assert.equal(player.interactionMessage, "TIME DEVICE LINKED");
-  player.update(1.5, input);
+  for (let frame = 0; frame < 15; frame += 1) {
+    player.update(0.1, input, physics, colliders);
+  }
   assert.equal(player.deviceActive, false);
   assert.equal(player.interactionMessage, "");
 
@@ -143,7 +157,7 @@ test("time-device interaction gives range-based temporary feedback", () => {
 });
 
 test("player renderer draws character and active interaction cues", () => {
-  const player = new Player();
+  const { player } = createPlayerHarness();
   const calls = [];
   const renderer = {
     drawRectangle: (...args) => calls.push(["rectangle", ...args]),
@@ -159,6 +173,147 @@ test("player renderer draws character and active interaction cues", () => {
   assert(calls.some(([type]) => type === "circle"));
   assert(calls.some(([type]) => type === "line"));
   assert(calls.some(([, text]) => text === "TIME DEVICE LINKED"));
+});
+
+test("reusable collision functions detect overlap and resolve each moving axis", () => {
+  const horizontalBody = { x: 10, y: 0, width: 10, height: 10, velocityX: 100 };
+  const horizontalCollider = { x: 15, y: 0, width: 10, height: 10 };
+  assert.equal(rectanglesOverlap(horizontalBody, horizontalCollider), true);
+  assert.equal(
+    resolveHorizontalCollision(horizontalBody, horizontalCollider, horizontalCollider, 0),
+    "right",
+  );
+  assert.equal(horizontalBody.x, 5);
+  assert.equal(rectanglesOverlap(horizontalBody, horizontalCollider), false);
+
+  const fallingBody = { x: 0, y: 15, width: 10, height: 10, velocityY: 100 };
+  const platform = { id: "platform", x: 0, y: 20, width: 20, height: 5 };
+  assert.equal(resolveVerticalCollision(fallingBody, platform, platform, 0), "top");
+  assert.equal(fallingBody.y, 10);
+  assert.equal(fallingBody.isGrounded, true);
+  assert.equal(fallingBody.groundPlatformId, "platform");
+
+  const risingBody = { x: 0, y: 18, width: 10, height: 10, velocityY: -100 };
+  assert.equal(resolveVerticalCollision(risingBody, platform, platform, 30), "bottom");
+  assert.equal(risingBody.y, 25);
+  assert.equal(risingBody.isGrounded, undefined);
+  const touchingBody = { x: 0, y: 10, width: 10, height: 10, velocityY: -560 };
+  assert.equal(resolveVerticalCollision(touchingBody, platform, platform, 10), null);
+  const overlappingBody = { x: 0, y: 16, width: 10, height: 10, velocityY: 100 };
+  assert.equal(resolveVerticalCollision(overlappingBody, platform, platform, 16), "top");
+  assert.equal(overlappingBody.y, 10);
+  assert.throws(() => rectanglesOverlap(null, platform), /finite coordinates/);
+});
+
+test("a jump on the zero-delta startup frame remains airborne", () => {
+  const { player, physics, colliders } = createPlayerHarness();
+
+  assert.equal(
+    physics.update(player, 0, { direction: 0, jumpPressed: true }, colliders),
+    false,
+  );
+  assert.equal(player.isGrounded, false);
+  assert.equal(player.velocityY, -GAME_CONFIG.player.jumpVelocity);
+  assert.equal(player.y, GAME_CONFIG.player.floorY - player.height);
+});
+
+test("the arena ceiling blocks upward movement", () => {
+  const { player, physics } = createPlayerHarness([]);
+  player.y = GAME_CONFIG.player.ceilingY + 1;
+  player.velocityY = -1000;
+  player.isGrounded = false;
+
+  physics.update(player, GAME_CONFIG.player.maxPhysicsStep, { direction: 0, jumpPressed: false }, []);
+  assert.equal(player.y, GAME_CONFIG.player.ceilingY);
+  assert.equal(player.velocityY, 0);
+});
+
+test("player lands on platforms and cannot jump through their undersides", () => {
+  const { player, physics, colliders } = createPlayerHarness();
+  const platform = colliders.find((collider) => collider.id === "synchronized-platform");
+
+  player.x = 200;
+  player.y = platform.y - player.height - 8;
+  player.velocityY = 500;
+  player.isGrounded = false;
+  physics.update(player, 0.1, { direction: 0, jumpPressed: false }, colliders);
+  assert.equal(player.y, platform.y - player.height);
+  assert.equal(player.isGrounded, true);
+  assert.equal(player.groundPlatformId, platform.id);
+  assert.equal(player.velocityY, 0);
+
+  player.y = platform.y + platform.height + 1;
+  player.velocityY = -700;
+  player.isGrounded = false;
+  player.groundPlatformId = null;
+  physics.update(player, 0.1, { direction: 0, jumpPressed: false }, colliders);
+  assert.ok(player.y >= platform.y + platform.height);
+  assert.ok(player.velocityY > 0);
+  assert.equal(player.isGrounded, false);
+});
+
+test("player collides with solid barriers and moves with a moving platform", () => {
+  const facilityDoor = createFacilityColliders().find((collider) => collider.id === "exit-door");
+  assert.deepEqual(
+    [facilityDoor.x, facilityDoor.y, facilityDoor.width, facilityDoor.height],
+    [1104, 338, 102, 250],
+  );
+
+  const barrier = { id: "door", kind: "barrier", x: 140, y: 400, width: 40, height: 100 };
+  const { player, physics } = createPlayerHarness([barrier]);
+  player.x = 100;
+  player.y = 420;
+  player.isGrounded = false;
+  physics.update(player, 0.2, { direction: 1, jumpPressed: false }, [barrier]);
+  assert.equal(player.x, barrier.x - player.width);
+  assert.equal(player.velocityX, 0);
+
+  const movingPlatform = {
+    id: "moving-platform",
+    kind: "platform",
+    previousX: 100,
+    previousY: 300,
+    x: 120,
+    y: 300,
+    width: 100,
+    height: 20,
+  };
+  const movingPlayer = new Player();
+  movingPlayer.x = 110;
+  movingPlayer.y = 300 - movingPlayer.height;
+  movingPlayer.isGrounded = true;
+  movingPlayer.groundPlatformId = movingPlatform.id;
+  const movingPhysics = new PhysicsSystem();
+  movingPhysics.update(
+    movingPlayer,
+    0.1,
+    { direction: 0, jumpPressed: false },
+    [movingPlatform],
+  );
+  assert.ok(Math.abs(movingPlayer.x - 130) < 1e-8);
+  assert.equal(movingPlayer.y, 300 - movingPlayer.height);
+  assert.equal(movingPlayer.groundPlatformId, movingPlatform.id);
+});
+
+test("fall detection safely respawns the player at the configured spawn", () => {
+  const { player, physics } = createPlayerHarness([]);
+  player.x = 500;
+  player.y = GAME_CONFIG.player.respawnThresholdY - 1;
+  player.velocityX = 180;
+  player.velocityY = 900;
+  player.isGrounded = false;
+
+  assert.equal(
+    physics.update(player, 1 / 60, { direction: 0, jumpPressed: false }, []),
+    true,
+  );
+  assert.equal(player.x, GAME_CONFIG.player.startX);
+  assert.equal(player.y, GAME_CONFIG.player.floorY - player.height);
+  assert.equal(player.velocityX, 0);
+  assert.equal(player.velocityY, 0);
+  assert.equal(player.isGrounded, true);
+  assert.equal(player.respawnCount, 1);
+  assert.equal(player.respawnFeedbackTime, 1.5);
 });
 
 test("temporal facility draws distinct platforms, controls, switch, hazard, and exit", () => {

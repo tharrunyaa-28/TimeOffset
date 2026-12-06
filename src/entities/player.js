@@ -21,6 +21,9 @@ export class Player {
     this.facing = 1;
     this.state = "idle";
     this.isGrounded = true;
+    this.groundPlatformId = null;
+    this.respawnCount = 0;
+    this.respawnFeedbackTime = 0;
     this.animationTime = 0;
     this.interactionMessage = "";
     this.interactionFeedbackTime = 0;
@@ -28,44 +31,20 @@ export class Player {
     this.interactionColor = GAME_CONFIG.colors.green;
   }
 
-  update(deltaTime, input) {
-    const config = GAME_CONFIG.player;
+  update(deltaTime, input, physicsSystem, colliders) {
     const controls = GAME_CONFIG.controls;
     const movingLeft = hasKey(input, controls.moveLeft, "isKeyDown");
     const movingRight = hasKey(input, controls.moveRight, "isKeyDown");
     const direction = Number(movingRight) - Number(movingLeft);
 
-    this.velocityX = direction * config.moveSpeed;
-    if (direction !== 0) {
-      this.facing = direction;
+    if (!physicsSystem || typeof physicsSystem.update !== "function" || !Array.isArray(colliders)) {
+      throw new TypeError("Player updates require a physics system and collider list.");
     }
 
-    this.x += this.velocityX * deltaTime;
-    this.x = Math.max(config.minX, Math.min(this.x, config.maxX - this.width));
-    if (
-      (this.x === config.minX && direction < 0) ||
-      (this.x === config.maxX - this.width && direction > 0)
-    ) {
-      this.velocityX = 0;
-    }
-
-    if (this.isGrounded && hasKey(input, controls.jump, "wasKeyPressed")) {
-      this.velocityY = -config.jumpVelocity;
-      this.isGrounded = false;
-    }
-
-    if (!this.isGrounded) {
-      this.velocityY += config.gravity * deltaTime;
-      this.y += this.velocityY * deltaTime;
-
-      const floorPosition = config.floorY - this.height;
-      if (this.y >= floorPosition) {
-        this.y = floorPosition;
-        this.velocityY = 0;
-        this.isGrounded = true;
-      }
-    }
-
+    physicsSystem.update(this, deltaTime, {
+      direction,
+      jumpPressed: hasKey(input, controls.jump, "wasKeyPressed"),
+    }, colliders);
     this.state = this.isGrounded
       ? this.velocityX === 0
         ? "idle"
@@ -76,6 +55,7 @@ export class Player {
     this.animationTime += deltaTime;
     this.interactionFeedbackTime = Math.max(0, this.interactionFeedbackTime - deltaTime);
     this.deviceActiveTime = Math.max(0, this.deviceActiveTime - deltaTime);
+    this.respawnFeedbackTime = Math.max(0, this.respawnFeedbackTime - deltaTime);
 
     if (this.interactionFeedbackTime === 0) {
       this.interactionMessage = "";
@@ -122,7 +102,12 @@ export class Player {
     const armPose = this.state === "jumping" ? -10 : this.state === "falling" ? 7 : 0;
     const backpackX = this.facing > 0 ? this.x + 2 : this.x + this.width - 9;
 
-    renderer.drawCircle(centerX, groundY + 3, 17, "rgba(0, 0, 0, 0.28)");
+    renderer.drawCircle(
+      centerX,
+      (this.isGrounded ? this.y + this.height : groundY) + 3,
+      17,
+      "rgba(0, 0, 0, 0.28)",
+    );
     renderer.drawLine(centerX - 6, hipY, centerX - 7 - stride, footY, colors.playerTrim, 5);
     renderer.drawLine(centerX + 6, hipY, centerX + 7 + stride, footY, colors.playerTrim, 5);
     renderer.drawRectangle(centerX - 12 - stride, footY - 3, 10, 5, colors.playerSuit);
@@ -154,6 +139,9 @@ export class Player {
         "10px monospace",
         "center",
       );
+    }
+    if (this.respawnFeedbackTime > 0) {
+      renderer.drawText("SAFE RESPAWN", centerX, drawY - 14, colors.orange, "10px monospace", "center");
     }
   }
 }

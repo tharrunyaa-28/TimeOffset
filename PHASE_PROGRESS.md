@@ -51,6 +51,18 @@
 - [x] Verify browser controls, focus behavior, responsive rendering, and console output.
 - [x] Commit and push Phase 05 to `origin/main`; stop before Phase 06.
 
+## Phase 06 — Physics and Collision System
+
+- [x] Add reusable AABB overlap and axis collision-resolution functions.
+- [x] Add sub-stepped delta-time physics with horizontal acceleration, friction, gravity, jump control, and a fall-speed limit.
+- [x] Add static platform, support, floor, closed-door, wall, and ceiling collision handling.
+- [x] Support moving-platform carry and collision using previous/current collider positions.
+- [x] Prevent airborne jumping and resolve top, side, and underside platform collisions.
+- [x] Add out-of-bounds fall detection and safe spawn-point recovery.
+- [x] Test acceleration/friction, platform and barrier collision, moving platforms, grounded-only jumping, and respawn.
+- [x] Verify game controls, collision behavior, and browser console; update documentation.
+- [x] Commit and push Phase 06 to `origin/main`; stop before Phase 07.
+
 ## Later phases
 
 The time-offset mechanic and playable levels have not been implemented yet.
