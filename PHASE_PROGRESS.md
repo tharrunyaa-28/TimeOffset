@@ -81,7 +81,7 @@
 - [x] Integrate the configured object set into the facility preview without adding player offset controls or switch-triggered puzzle mechanics.
 - [x] Test object timing, independent offsets, rendering states, collision positions, and player carry; update documentation.
 - [x] Verify the facility objects and browser console.
-- [ ] Commit and push Phase 08 to `origin/main`; stop before Phase 09.
+- [x] Commit and push Phase 08 to `origin/main`; stop before Phase 09.
 
 ## Later phases
 
