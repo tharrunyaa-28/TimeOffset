@@ -141,7 +141,12 @@ export function drawExitDoor(renderer, x, y, width = 102, height = 250) {
   renderer.drawText("EXIT", x + width / 2, y - 12, colors.green, "12px monospace", "center");
 }
 
-export function drawTemporalFacility(renderer, timeSeconds, deviceActive = false) {
+export function drawTemporalFacility(
+  renderer,
+  timeSeconds,
+  deviceActive = false,
+  timeObjectsById = null,
+) {
   drawFacilityShell(renderer);
   drawClockMachine(renderer, 640, 290, timeSeconds);
 
@@ -152,23 +157,40 @@ export function drawTemporalFacility(renderer, timeSeconds, deviceActive = false
   renderer.drawText("TURBINE HOUSING", 192, 354, colors.facilityMuted, "9px monospace", "center");
 
   for (const platform of FACILITY_LAYOUT.platforms) {
-    drawPlatform(
-      renderer,
-      platform.x,
-      platform.y,
-      platform.width,
-      colors[platform.color],
-      platform.label,
-    );
+    const timePlatform = timeObjectsById?.get(platform.id);
+    if (timePlatform) {
+      timePlatform.render(renderer, platform.label);
+    } else {
+      drawPlatform(
+        renderer,
+        platform.x,
+        platform.y,
+        platform.width,
+        colors[platform.color],
+        platform.label,
+      );
+    }
   }
 
   drawTimeDevice(renderer, 390, 548, colors.accent, "TIME CONTROL", deviceActive);
   drawTemporalBlock(renderer, 218, 414, colors.accent, "SYNC");
   drawTemporalBlock(renderer, 594, 386, colors.orange, "DELAYED");
   drawTemporalBlock(renderer, 957, 414, colors.purple, "ADVANCED");
-  drawSwitch(renderer, 630, 520);
+  const timedSwitch = timeObjectsById?.get("timed-switch");
+  if (timedSwitch) {
+    timedSwitch.render(renderer);
+  } else {
+    drawSwitch(renderer, 630, 520);
+  }
   const door = FACILITY_LAYOUT.exitDoor;
-  drawExitDoor(renderer, door.x, door.y, door.width, door.height);
+  const timedDoor = timeObjectsById?.get("exit-door");
+  if (timedDoor) {
+    timedDoor.render(renderer);
+  } else {
+    drawExitDoor(renderer, door.x, door.y, door.width, door.height);
+  }
+  timeObjectsById?.get("moving-obstacle")?.render(renderer);
+  timeObjectsById?.get("facility-indicator")?.render(renderer);
 
   renderer.drawRectangle(882, 580, 112, 10, colors.hazard);
   renderer.drawRectangle(894, 577, 10, 16, colors.facilityText);

@@ -70,11 +70,21 @@
 - [x] Add a visible three-stream test panel showing advanced, synchronized, and delayed timelines with independently moving markers.
 - [x] Test signed offsets, smooth and large transitions, independent speeds, pause/resume, reset, synchronization, invalid inputs, and the visible demo.
 - [x] Update README and instructions to explain the time model, behavior, and planned player-facing control rules.
-- [ ] Verify the rendered demo and browser console; Playwright could not launch because its Chromium executable is unavailable. The static server returned HTTP 200 and the Game module imported in Node.
+- [x] Verify the rendered time streams and browser console.
 - [x] Commit and push Phase 07 to `origin/main`; stop before Phase 08.
+
+## Phase 08 — Time-Controlled Objects
+
+- [x] Add reusable timeline-driven platform, door, moving obstacle, switch, and light classes.
+- [x] Derive object movement and activation from each object's effective local time, including configurable movement, wait, activation, and deactivation durations.
+- [x] Connect moving platform, door, and obstacle positions/states to live collision geometry.
+- [x] Integrate the configured object set into the facility preview without adding player offset controls or switch-triggered puzzle mechanics.
+- [x] Test object timing, independent offsets, rendering states, collision positions, and player carry; update documentation.
+- [x] Verify the facility objects and browser console.
+- [ ] Commit and push Phase 08 to `origin/main`; stop before Phase 09.
 
 ## Later phases
 
-Player-facing time controls, time-controlled puzzle objects, triggers, and
-playable levels have not been implemented yet. Wait for explicit phase
+Player-facing time controls, switch interactions/triggers, and playable levels
+have not been implemented yet. Wait for explicit phase
 instructions before adding later-phase gameplay.

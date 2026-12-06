@@ -38,6 +38,7 @@ export class Game {
     this.player = new Player();
     this.timeOffsetSystem = new TimeOffsetSystem();
     registerTimeOffsetDemo(this.timeOffsetSystem);
+    this.playingState = null;
     this.renderer = null;
     this.gameLoop = null;
     this.isInitialized = false;
@@ -75,14 +76,13 @@ export class Game {
         "title",
         new TitleState({ titleScreen: this.titleScreen, playingScreen: this.playingScreen }),
       );
-      this.stateManager.register(
-        "playing",
-        new PlayingState({
-          titleScreen: this.titleScreen,
-          playingScreen: this.playingScreen,
-          player: this.player,
-        }),
-      );
+      this.playingState = new PlayingState({
+        titleScreen: this.titleScreen,
+        playingScreen: this.playingScreen,
+        player: this.player,
+        timeOffsetSystem: this.timeOffsetSystem,
+      });
+      this.stateManager.register("playing", this.playingState);
       this.gameLoop = new GameLoop({
         update: this.update,
         render: this.render,
@@ -133,13 +133,19 @@ export class Game {
 
   update(deltaTime) {
     this.timeOffsetSystem.update(deltaTime);
+    this.playingState?.updateTimeObjects();
     this.stateContext.deltaTime = deltaTime;
     this.stateManager.update(deltaTime, this.stateContext);
   }
 
   render(deltaTime, timeSeconds) {
     this.renderer.render(timeSeconds);
-    drawTemporalFacility(this.renderer, timeSeconds, this.player.deviceActive);
+    drawTemporalFacility(
+      this.renderer,
+      timeSeconds,
+      this.player.deviceActive,
+      this.playingState?.timeObjectsById,
+    );
     drawTimeOffsetDemo(this.renderer, this.timeOffsetSystem);
     this.stateContext.deltaTime = deltaTime;
     this.stateManager.render(this.renderer, this.stateContext);

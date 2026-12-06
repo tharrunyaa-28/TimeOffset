@@ -15,21 +15,19 @@ temporal research facility. Phase 05 added the player and basic movement.
 Phase 06 added accelerated movement, friction, jump/landing physics, solid
 platform and barrier collisions, and safe respawn after falling out of bounds.
 Phase 07 adds the reusable `TimeOffsetSystem` and a visible three-stream timing
-demonstration; time offsets are not yet connected to puzzle objects or player
-controls.
+demonstration. Phase 08 adds reusable time-driven platforms, a timed door,
+moving obstacle, switch, and light indicator, all with independent local
+timelines and derived visual states.
 
-The facility preview includes synchronized, delayed, and advanced platforms;
-a master clock; a time-control device; a switch; a static hazard marking; and a
-clearly marked exit. Cyan, orange, purple, red, and green distinguish object
-types and locations. A separate panel above the facility clock shows three
-independently timed streams at offsets of -2, 0, and +2 seconds, with smoothly
-moving markers and state labels. The player can land on the platforms and
-collides with their supports and the closed exit door. Moving-platform
-collision is supported by the physics system when a collider supplies its
-previous and current positions; no moving platform is active yet. Switches,
-hazards, puzzle objects, and player-facing time controls remain inactive, and
-pressing E only gives proximity feedback. The five playable levels, score,
-timer, pause, win, and lose states have not been implemented.
+The facility uses three independently offset vertical platforms, a cycling
+open/closed exit door, a moving solid obstacle, a timed switch, and a cycling
+light indicator. Their labels and colors show each object's current time
+state. Platform and obstacle colliders follow their rendered positions, and
+the platforms carry a grounded player. The upper-right panel demonstrates
+three offset timing streams. E still only gives
+proximity feedback; players cannot yet change object offsets, and the timed
+switch does not trigger other objects. The five playable levels, score, timer,
+pause, win, and lose states have not been implemented.
 
 ## Objective and planned mechanics
 
@@ -51,18 +49,18 @@ change. Paused objects keep their local time fixed and queue offset changes
 until resumed. Reset restores the object's original offset and speed while
 preserving continuity. Synchronization aligns the selected objects' current
 effective times; objects with different speeds can drift apart afterward.
-These engine behaviors are currently demonstrated visually only and are not
-yet used to solve puzzles.
+These behaviors drive the Phase 08 test objects. Player-facing offset control
+and puzzle objectives are still planned for later phases.
 
 ## Controls
 
-- **Start Game** — opens the temporal research facility and player training area.
+- **Start Game** — opens the temporal research facility and object timeline test bay.
 - **Instructions** — opens the concept and phase-scope panel.
 - **Back to Title** — returns from the instructions panel or training area.
 - **A / Left Arrow**, **D / Right Arrow** — move left and right.
 - **W / Up Arrow / Space** — jump; holding jump does not trigger repeated jumps.
 - **E** — show proximity feedback for the cyan time-control device. This does
-  not alter object timing in Phase 07.
+  not alter the configured object timing in Phase 08.
 - Menu actions use native buttons and are keyboard accessible.
 
 ### Planned time-offset controls (not active yet)
@@ -77,8 +75,8 @@ yet used to solve puzzles.
   is active. A dedicated on-screen reset control will be used if this conflicts
   with a global restart shortcut.
 
-These are planned rules only. The engine and demo panel do not currently read
-player input or modify facility objects.
+These controls are planned only. Object offsets are currently configured
+internally; neither the object set nor the demo panel accepts player input.
 
 ## Technology
 
@@ -107,12 +105,14 @@ Open `http://localhost:8000/`. The project has no dependency-install step.
   and visual configuration
 - `src/core/` — delta-time animation loop, keyboard/pointer input, responsive
   Canvas renderer and drawing helpers, state transitions, and cached image/audio loading
-- `src/entities/` — the player character, movement, jumping, and rendering
+- `src/entities/` — the player and reusable time-controlled platforms, doors,
+  obstacles, switches, and indicators
 - `src/systems/` — facility collision layout, reusable AABB collision helpers,
   delta-time physics, time-offset timelines, and Canvas rendering for the
   environment and timing demo
+- `src/utils/time-patterns.js` — repeatable movement and activation cycles
 - `src/states/` — title and playing screen states
-- `tests/` — automated Node.js core architecture and time-offset tests
+- `tests/` — automated Node.js core architecture, time-offset, and timed-object tests
 - `package.json` — ES module configuration and built-in test command
 - `PHASE_PROGRESS.md` — implementation checklist by phase
 
@@ -125,7 +125,8 @@ npm test
 ```
 
 Browser checks should confirm that the title screen loads, Start Game switches
-to the player training area and back, Instructions opens and closes, movement,
-jumping, platform landing and underside/side collisions, door and boundary
-blocking, safe fall respawn, device feedback, the 1280 × 720 Canvas and its
-16:9 resize behavior, and that there are no console errors.
+to the facility test bay and back, Instructions opens and closes, movement,
+jumping, platform landing and underside/side collisions, timed door blocking,
+moving-platform carry and obstacle collision, safe fall respawn, device
+feedback, the 1280 × 720 Canvas and its 16:9 resize behavior, and that there
+are no console errors.

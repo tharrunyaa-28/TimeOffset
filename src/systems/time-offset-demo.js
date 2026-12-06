@@ -14,8 +14,8 @@ const colorsByState = Object.freeze({
   synchronized: GAME_CONFIG.colors.green,
 });
 
-const PANEL = Object.freeze({ x: 420, y: 145, width: 440, height: 64 });
-const TRACK = Object.freeze({ x: 635, width: 202 });
+const PANEL = Object.freeze({ x: 960, y: 220, width: 285, height: 64 });
+const TRACK = Object.freeze({ x: 1090, width: 143 });
 
 export function registerTimeOffsetDemo(system) {
   for (const stream of TIME_OFFSET_DEMO_STREAMS) {
