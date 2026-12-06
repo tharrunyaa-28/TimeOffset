@@ -76,6 +76,7 @@ export class TimePlatform extends TimeControlledObject {
     this.movementDistance = movementDistance;
     this.movementDuration = movementDuration;
     this.waitingDuration = waitingDuration;
+    this.motionPaused = false;
     this.collider = {
       id: this.id,
       kind: "platform",
@@ -102,6 +103,9 @@ export class TimePlatform extends TimeControlledObject {
   }
 
   update() {
+    if (this.motionPaused && !this.timeOffsetSystem.getObject(this.id).paused) {
+      this.timeOffsetSystem.pause(this.id);
+    }
     const previousX = this.x;
     const previousY = this.y;
     const timeline = super.update();
@@ -131,6 +135,23 @@ export class TimePlatform extends TimeControlledObject {
     for (const support of this.supports) {
       colliders.push(support);
     }
+  }
+
+  setMotionPaused(isPaused) {
+    if (typeof isPaused !== "boolean") {
+      throw new TypeError("Platform pause state must be a boolean.");
+    }
+    if (this.motionPaused === isPaused) {
+      return false;
+    }
+    this.motionPaused = isPaused;
+    if (isPaused) {
+      this.timeOffsetSystem.pause(this.id);
+    } else {
+      this.timeOffsetSystem.resume(this.id);
+    }
+    this.update();
+    return true;
   }
 
   render(renderer, label = "TIME PLATFORM") {

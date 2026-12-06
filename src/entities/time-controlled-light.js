@@ -30,19 +30,34 @@ export class TimeControlledLight extends TimeControlledObject {
     this.activationDelay = activationDelay;
     this.activationDuration = activationDuration;
     this.deactivationDelay = deactivationDelay;
+    this.triggeredActive = false;
     this.isActive = false;
     this.update();
   }
 
   update() {
     const timeline = super.update();
-    this.isActive = isActiveDuringCycle(
-      timeline.effectiveTime,
-      this.activationDelay,
-      this.activationDuration,
-      this.deactivationDelay,
-    );
+    this.isActive =
+      this.triggeredActive ||
+      isActiveDuringCycle(
+        timeline.effectiveTime,
+        this.activationDelay,
+        this.activationDuration,
+        this.deactivationDelay,
+      );
     return timeline;
+  }
+
+  setTriggeredActive(isActive) {
+    if (typeof isActive !== "boolean") {
+      throw new TypeError("Triggered indicator state must be a boolean.");
+    }
+    if (this.triggeredActive === isActive) {
+      return false;
+    }
+    this.triggeredActive = isActive;
+    this.update();
+    return true;
   }
 
   render(renderer) {

@@ -36,6 +36,7 @@ export class TimeDoor extends TimeControlledObject {
     this.activationDelay = activationDelay;
     this.activationDuration = activationDuration;
     this.deactivationDelay = deactivationDelay;
+    this.triggeredOpen = false;
     this.isOpen = false;
     this.collider = {
       id: this.id,
@@ -52,13 +53,27 @@ export class TimeDoor extends TimeControlledObject {
 
   update() {
     const timeline = super.update();
-    this.isOpen = isActiveDuringCycle(
-      timeline.effectiveTime,
-      this.activationDelay,
-      this.activationDuration,
-      this.deactivationDelay,
-    );
+    this.isOpen =
+      this.triggeredOpen ||
+      isActiveDuringCycle(
+        timeline.effectiveTime,
+        this.activationDelay,
+        this.activationDuration,
+        this.deactivationDelay,
+      );
     return timeline;
+  }
+
+  setTriggeredOpen(isOpen) {
+    if (typeof isOpen !== "boolean") {
+      throw new TypeError("Triggered door state must be a boolean.");
+    }
+    if (this.triggeredOpen === isOpen) {
+      return false;
+    }
+    this.triggeredOpen = isOpen;
+    this.update();
+    return true;
   }
 
   addCollidersTo(colliders) {

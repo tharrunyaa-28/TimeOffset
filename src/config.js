@@ -37,6 +37,40 @@ export const GAME_CONFIG = Object.freeze({
     lightActivationDuration: 0.8,
     lightDeactivationDelay: 0.8,
   }),
+  triggerConfigs: Object.freeze({
+    testBay: Object.freeze({
+      manualSwitch: Object.freeze({
+        id: "manual-door-switch",
+        displayName: "Manual door switch",
+        x: 470,
+        y: 520,
+        width: 88,
+        height: 48,
+        interactionRange: 126,
+        cooldown: 0.45,
+        targetObjectId: "exit-door",
+      }),
+      pressureSwitch: Object.freeze({
+        id: "pressure-platform-switch",
+        displayName: "Pressure platform switch",
+        x: 1014,
+        y: 576,
+        width: 80,
+        height: 14,
+        targetObjectId: "delayed-platform",
+      }),
+      proximityRange: 126,
+      delayedActivation: Object.freeze({
+        id: "manual-delayed-indicator",
+        delay: 1.25,
+        targetObjectId: "facility-indicator",
+      }),
+      objective: Object.freeze({
+        id: "dual-switch-circuit",
+        conditions: Object.freeze(["manual", "pressure"]),
+      }),
+    }),
+  }),
   controls: Object.freeze({
     moveLeft: Object.freeze(["a", "ArrowLeft"]),
     moveRight: Object.freeze(["d", "ArrowRight"]),

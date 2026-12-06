@@ -19,7 +19,9 @@ demonstration. Phase 08 adds reusable time-driven platforms, a timed door,
 moving obstacle, switch, and light indicator, all with independent local
 timelines and derived visual states.
 Phase 09 adds mouse/nearby keyboard selection, bounded offset adjustment, and
-a live object-control panel.
+a live object-control panel. Phase 10 adds reusable manual and pressure
+switches, proximity and delayed-activation triggers, connected object actions,
+and a dual-condition objective trigger in the test bay.
 
 The facility uses three independently offset vertical platforms, a cycling
 open/closed exit door, a moving solid obstacle, a timed switch, and a cycling
@@ -28,9 +30,12 @@ state. Platform and obstacle colliders follow their rendered positions, and
 the platforms carry a grounded player. The upper-right panel demonstrates
 three offset timing streams. Click a timed object or press E near one to open
 its control panel; the panel shows its current offset, configured range,
-effective time, and time state. The timed switch does not trigger other
-objects. The five playable levels, score, timer, pause, win, and lose states
-have not been implemented.
+effective time, and time state. The timed switch demonstrates its own local
+activation cycle. Press E near the manual switch to toggle the exit door; after
+a delay, the facility indicator activates. Standing on the pressure plate
+pauses the delayed platform, and leaving resumes its timeline. Activating both
+switches completes the test-bay circuit objective. The five playable levels,
+score, timer, pause, win, and lose states have not been implemented.
 
 ## Objective and planned mechanics
 
@@ -63,7 +68,10 @@ offset controls. Puzzle objectives are still planned for later phases.
 - **A / Left Arrow**, **D / Right Arrow** — move left and right.
 - **W / Up Arrow / Space** — jump; holding jump does not trigger repeated jumps.
 - **E** — select the nearest time-controlled object within interaction range.
-  If the cyan time-control device is closer, E retains its proximity feedback.
+  If a manual switch is closer, E toggles it instead; if the cyan time-control
+  device is closer, E retains its proximity feedback.
+- **Pressure plate** — stand on the marked plate to pause its linked platform;
+  step off to resume the platform's local timeline.
 - **Mouse click** — select any visible time-controlled object.
 - **A / Left Arrow**, **D / Right Arrow** — adjust the selected offset by
   0.25 seconds per key press while the object-control panel is active. Player
@@ -79,6 +87,8 @@ offset. The selected object's panel remains visible after confirmation, and
 pressing E nearby or clicking another object resumes adjustment.
 The panel uses cyan for normal, purple for advanced, orange for delayed, grey
 for paused, and green for synchronized time states.
+The manual switch has a brief activation cooldown. Its delayed indicator
+activation is cancelled if the switch is turned off before the delay completes.
 
 ## Technology
 
@@ -107,15 +117,18 @@ Open `http://localhost:8000/`. The project has no dependency-install step.
   and visual configuration
 - `src/core/` — delta-time animation loop, keyboard/pointer input, responsive
   Canvas renderer and drawing helpers, state transitions, and cached image/audio loading
-- `src/entities/` — the player and reusable time-controlled platforms, doors,
-  obstacles, switches, and indicators
+- `src/entities/` — the player, interactive manual/pressure switches, and
+  reusable time-controlled platforms, doors, obstacles, switches, and indicators
 - `src/systems/` — facility collision layout, reusable AABB collision helpers,
-  delta-time physics, time-offset timelines, and Canvas rendering for the
-  environment and timing demo
+  delta-time physics, deterministic trigger dispatch, time-offset timelines,
+  and Canvas rendering for the environment and timing demo
+- `src/systems/trigger-system.js` — reusable event connections, proximity,
+  timed activation, and multi-condition objective triggers
 - `src/utils/time-patterns.js` — repeatable movement and activation cycles
 - `src/states/` — title and playing screen states
 - `src/ui/time-control-panel.js` — accessible live offset and time-state display
-- `tests/` — automated Node.js core architecture, time-offset, and timed-object tests
+- `tests/` — automated Node.js architecture, timeline, timed-object, offset-control,
+  switch, trigger, and test-bay integration coverage
 - `package.json` — ES module configuration and built-in test command
 - `PHASE_PROGRESS.md` — implementation checklist by phase
 
@@ -134,4 +147,6 @@ moving-platform carry and obstacle collision, safe fall respawn, device
 feedback, the 1280 × 720 Canvas and its 16:9 resize behavior, and that there
 are no console errors. Phase 09 also requires E and mouse selection, offset
 step/clamp/reset/confirm behavior, state colors, independent object timing,
-and suspended movement while adjusting.
+and suspended movement while adjusting. Phase 10 also requires manual-switch
+cooldown and door control, pressure-switch platform pause/resume, proximity
+prompts, delayed activation and cancellation, and objective-condition dispatch.

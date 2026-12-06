@@ -1,0 +1,262 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { GAME_CONFIG } from "../src/config.js";
+import { ManualSwitch, PressureSwitch } from "../src/entities/interactive-switch.js";
+import { Player } from "../src/entities/player.js";
+import { TimeOffsetSystem } from "../src/systems/time-offset-system.js";
+import {
+  ObjectiveTrigger,
+  ProximityTrigger,
+  TimedActivationTrigger,
+  TriggerSystem,
+} from "../src/systems/trigger-system.js";
+import { PlayingState } from "../src/states/playing-state.js";
+
+function createSwitchOptions(overrides = {}) {
+  return {
+    id: "test-switch",
+    displayName: "Test switch",
+    x: 100,
+    y: 200,
+    width: 80,
+    height: 24,
+    ...overrides,
+  };
+}
+
+function createInput(pressed = []) {
+  const keys = new Set(pressed.map((key) => key.toLowerCase()));
+  return {
+    wasKeyPressed: (key) => keys.has(key.toLowerCase()),
+    isKeyDown: () => false,
+    wasPointerPressed: () => false,
+    getPointerPosition: () => ({ x: 0, y: 0, inside: false }),
+  };
+}
+
+function createPlayingState() {
+  const messages = [];
+  const panel = {
+    update() {},
+    announce(message) {
+      messages.push(message);
+    },
+    hide() {},
+  };
+  const state = new PlayingState({
+    titleScreen: {},
+    playingScreen: {
+      focus() {},
+      classList: { add() {}, remove() {} },
+    },
+    player: new Player(),
+    timeOffsetSystem: new TimeOffsetSystem(),
+    timeControlPanel: panel,
+  });
+  return { state, messages };
+}
+
+test("manual switch toggles once and enforces its cooldown", () => {
+  const manualSwitch = new ManualSwitch(createSwitchOptions({ cooldown: 0.5 }));
+
+  assert.equal(manualSwitch.interact(), true);
+  assert.equal(manualSwitch.isActive, true);
+  assert.equal(manualSwitch.interact(), false);
+  assert.equal(manualSwitch.isActive, true);
+
+  manualSwitch.update(0.5);
+  assert.equal(manualSwitch.interact(), true);
+  assert.equal(manualSwitch.isActive, false);
+  assert.throws(() => manualSwitch.update(-1), /delta time/i);
+});
+
+test("pressure switch reports only player overlap state transitions", () => {
+  const pressureSwitch = new PressureSwitch(createSwitchOptions());
+  const player = { x: 110, y: 180, width: 20, height: 30 };
+
+  assert.equal(pressureSwitch.update(player), true);
+  assert.equal(pressureSwitch.isActive, true);
+  assert.equal(pressureSwitch.update(player), false);
+
+  player.x = 300;
+  assert.equal(pressureSwitch.update(player), true);
+  assert.equal(pressureSwitch.isActive, false);
+  assert.throws(() => pressureSwitch.update(null), /player/i);
+});
+
+test("proximity trigger emits one entry and one exit per visit", () => {
+  const trigger = new ProximityTrigger({ id: "near-console", x: 100, y: 100, range: 20 });
+  const player = { x: 90, y: 90, width: 20, height: 20 };
+
+  assert.deepEqual(trigger.update(player), {
+    entered: true,
+    exited: false,
+    isInside: true,
+  });
+  assert.deepEqual(trigger.update(player), {
+    entered: false,
+    exited: false,
+    isInside: true,
+  });
+  player.x = 200;
+  assert.deepEqual(trigger.update(player), {
+    entered: false,
+    exited: true,
+    isInside: false,
+  });
+});
+
+test("timed activation is deterministic, cancellable, and fires once", () => {
+  const activations = [];
+  const trigger = new TimedActivationTrigger({
+    id: "delayed-action",
+    delay: 1,
+    onActivate: (payload) => activations.push(payload.value),
+  });
+
+  assert.equal(trigger.schedule({ value: "first" }), true);
+  assert.equal(trigger.schedule({ value: "duplicate" }), false);
+  assert.equal(trigger.update(0.4), false);
+  assert.equal(trigger.update(0.59), false);
+  assert.equal(trigger.update(0.01), true);
+  assert.deepEqual(activations, ["first"]);
+  assert.equal(trigger.update(1), false);
+
+  assert.equal(trigger.schedule({ value: "cancelled" }), true);
+  assert.equal(trigger.cancel(), true);
+  assert.equal(trigger.update(1), false);
+  assert.deepEqual(activations, ["first"]);
+  assert.throws(() => trigger.update(-0.1), /delta time/i);
+});
+
+test("objective trigger supports all/any conditions and one-shot completion", () => {
+  const all = new ObjectiveTrigger({ id: "all-ready", conditions: ["door", "platform"] });
+  assert.equal(all.update({ door: true, platform: false }), false);
+  assert.equal(all.update({ door: true, platform: true }), true);
+  assert.equal(all.update({ door: false, platform: false }), false);
+  all.reset();
+  assert.equal(all.update({ door: true, platform: true }), true);
+
+  const any = new ObjectiveTrigger({
+    id: "any-ready",
+    conditions: ["door", "platform"],
+    mode: "any",
+  });
+  assert.equal(any.update({ door: false, platform: true }), true);
+});
+
+test("trigger system dispatches connected actions in deterministic queued order", () => {
+  const triggerSystem = new TriggerSystem();
+  const events = [];
+  triggerSystem.connect("start", () => {
+    events.push("start-first");
+    triggerSystem.emit("finish");
+  });
+  triggerSystem.connect("start", () => events.push("start-second"));
+  triggerSystem.connect("finish", () => events.push("finish"));
+
+  triggerSystem.emit("start");
+  assert.deepEqual(events, ["start-first", "start-second", "finish"]);
+  assert.throws(() => triggerSystem.emit("unhandled"), /no registered handler/i);
+});
+
+test("test-bay manual switch opens the door and schedules its delayed indicator", () => {
+  const { state, messages } = createPlayingState();
+  const manual = state.manualSwitch;
+  const door = state.timeObjectsById.get("exit-door");
+  const indicator = state.timeObjectsById.get("facility-indicator");
+  state.player.x = manual.x + manual.width / 2 - state.player.width / 2;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+
+  state.update(0.01, { input: createInput(["e"]) });
+  assert.equal(manual.isActive, true);
+  assert.equal(door.isOpen, true);
+  assert.equal(state.colliders.some((collider) => collider.id === door.id), false);
+  assert.equal(state.delayedActivation.isPending, true);
+
+  state.update(0.01, { input: createInput(["e"]) });
+  assert.equal(manual.isActive, true);
+  assert.match(messages.at(-1), /cooling down/i);
+
+  assert.equal(state.delayedActivation.update(1.25), true);
+  assert.equal(indicator.triggeredActive, true);
+  assert.match(messages.at(-1), /delayed activation complete/i);
+
+  manual.update(0.5);
+  state.update(0.01, { input: createInput(["e"]) });
+  assert.equal(manual.isActive, false);
+  assert.equal(door.triggeredOpen, false);
+  assert.equal(state.colliders.some((collider) => collider.id === door.id), true);
+  assert.equal(indicator.triggeredActive, false);
+});
+
+test("turning the manual switch off cancels its pending delayed indicator", () => {
+  const { state } = createPlayingState();
+  const manual = state.manualSwitch;
+  const indicator = state.timeObjectsById.get("facility-indicator");
+  state.player.x = manual.x + manual.width / 2 - state.player.width / 2;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+
+  state.update(0.01, { input: createInput(["e"]) });
+  assert.equal(state.delayedActivation.isPending, true);
+  state.update(0.5, { input: createInput() });
+  state.update(0.01, { input: createInput(["e"]) });
+
+  assert.equal(manual.isActive, false);
+  assert.equal(state.delayedActivation.isPending, false);
+  assert.equal(state.delayedActivation.update(2), false);
+  assert.equal(indicator.triggeredActive, false);
+});
+
+test("pressure switch pauses and resumes its configured platform and completes the objective", () => {
+  const { state, messages } = createPlayingState();
+  const manual = state.manualSwitch;
+  const pressure = state.pressureSwitch;
+  const platform = state.timeObjectsById.get("delayed-platform");
+  state.player.x = manual.x + manual.width / 2 - state.player.width / 2;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.update(0.01, { input: createInput(["e"]) });
+
+  state.player.x = pressure.x + pressure.width / 2 - state.player.width / 2;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.update(0.01, { input: createInput() });
+
+  assert.equal(pressure.isActive, true);
+  assert.equal(platform.timeline.paused, true);
+  assert.equal(state.objectiveTrigger.isComplete, true);
+  assert.ok(messages.some((message) => /dual-switch circuit conditions met/i.test(message)));
+
+  const heldPlatformY = platform.y;
+  platform.reset();
+  assert.equal(platform.timeline.paused, true);
+  assert.equal(platform.y, heldPlatformY);
+
+  state.player.x = 100;
+  state.update(0.01, { input: createInput() });
+  assert.equal(pressure.isActive, false);
+  assert.equal(platform.timeline.paused, false);
+});
+
+test("nearby manual switch shows a prompt and announces only on proximity entry", () => {
+  const { state, messages } = createPlayingState();
+  const manual = state.manualSwitch;
+  state.player.x = manual.x + manual.width / 2 - state.player.width / 2;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+
+  state.update(0.01, { input: createInput() });
+  assert.equal(state.manualSwitchProximity.isInside, true);
+  assert.match(messages.at(-1), /press e to toggle/i);
+  state.update(0.01, { input: createInput() });
+  assert.equal(messages.filter((message) => /press e to toggle/i.test(message)).length, 1);
+
+  const labels = [];
+  state.render({
+    drawRectangle() {},
+    drawCircle() {},
+    drawLine() {},
+    drawText(text) {
+      labels.push(text);
+    },
+  });
+  assert.ok(labels.some((label) => label === "E / ACTIVATE"));
+});

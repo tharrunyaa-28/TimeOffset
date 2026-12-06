@@ -9,6 +9,13 @@ import { TimeDoor } from "../entities/time-door.js";
 import { TimeMovingObstacle } from "../entities/time-moving-obstacle.js";
 import { TimePlatform } from "../entities/time-platform.js";
 import { TimeSwitch } from "../entities/time-switch.js";
+import { ManualSwitch, PressureSwitch } from "../entities/interactive-switch.js";
+import {
+  ObjectiveTrigger,
+  ProximityTrigger,
+  TimedActivationTrigger,
+  TriggerSystem,
+} from "../systems/trigger-system.js";
 
 const noPlayerInput = Object.freeze({
   isKeyDown: () => false,
@@ -42,7 +49,14 @@ function getDistanceToObject(object, x, y) {
 }
 
 export class PlayingState {
-  constructor({ titleScreen, playingScreen, player, timeOffsetSystem, timeControlPanel }) {
+  constructor({
+    titleScreen,
+    playingScreen,
+    player,
+    timeOffsetSystem,
+    timeControlPanel,
+    triggerConfig = GAME_CONFIG.triggerConfigs.testBay,
+  }) {
     if (
       !timeControlPanel ||
       typeof timeControlPanel.update !== "function" ||
@@ -61,6 +75,21 @@ export class PlayingState {
     this.timeObjects = this.createTimeObjects(timeOffsetSystem);
     this.selectedTimeObject = null;
     this.isAdjustingTimeOffset = false;
+    this.triggerSystem = new TriggerSystem();
+    this.manualSwitch = new ManualSwitch(triggerConfig.manualSwitch);
+    this.pressureSwitch = new PressureSwitch(triggerConfig.pressureSwitch);
+    this.manualSwitchProximity = new ProximityTrigger({
+      id: `${this.manualSwitch.id}-proximity`,
+      x: this.manualSwitch.x + this.manualSwitch.width / 2,
+      y: this.manualSwitch.y + this.manualSwitch.height / 2,
+      range: triggerConfig.proximityRange,
+    });
+    this.objectiveTrigger = new ObjectiveTrigger(triggerConfig.objective);
+    this.objectiveConditions = Object.fromEntries(
+      this.objectiveTrigger.conditions.map((condition) => [condition, false]),
+    );
+    this.delayedActivation = null;
+    this.connectTriggers(triggerConfig);
 
     const replacedColliderIds = new Set(["exit-door"]);
     for (const platform of FACILITY_LAYOUT.platforms) {
@@ -73,6 +102,73 @@ export class PlayingState {
     );
     this.colliders = [];
     this.refreshColliders();
+  }
+
+  connectTriggers(triggerConfig) {
+    const door = this.timeObjectsById.get(triggerConfig.manualSwitch.targetObjectId);
+    const platform = this.timeObjectsById.get(triggerConfig.pressureSwitch.targetObjectId);
+    const indicator = this.timeObjectsById.get(triggerConfig.delayedActivation.targetObjectId);
+    if (
+      typeof door?.setTriggeredOpen !== "function" ||
+      typeof platform?.setMotionPaused !== "function" ||
+      typeof indicator?.setTriggeredActive !== "function"
+    ) {
+      throw new TypeError("Trigger configuration targets do not support their requested actions.");
+    }
+
+    this.delayedActivation = new TimedActivationTrigger({
+      ...triggerConfig.delayedActivation,
+      onActivate: () => {
+        indicator.setTriggeredActive(true);
+        this.triggerSystem.emit(triggerConfig.delayedActivation.id, { active: true });
+      },
+    });
+
+    this.triggerSystem.connect(this.manualSwitch.id, ({ active }) => {
+      door.setTriggeredOpen(active);
+      this.refreshColliders();
+      this.objectiveConditions.manual = active;
+      if (active) {
+        this.delayedActivation.schedule();
+      } else {
+        this.delayedActivation.cancel();
+        indicator.setTriggeredActive(false);
+      }
+      this.updateObjectiveTrigger();
+      this.timeControlPanel.announce(
+        active
+          ? "Manual switch active. Exit door opened; the indicator will activate after a delay."
+          : "Manual switch inactive. Exit door returned to its timed schedule.",
+      );
+    });
+    this.triggerSystem.connect(this.pressureSwitch.id, ({ active }) => {
+      platform.setMotionPaused(active);
+      this.refreshColliders();
+      this.objectiveConditions.pressure = active;
+      this.updateObjectiveTrigger();
+      this.timeControlPanel.announce(
+        active
+          ? "Pressure switch active. Delayed platform paused in place."
+          : "Pressure switch released. Delayed platform resumed.",
+      );
+    });
+    this.triggerSystem.connect(this.manualSwitchProximity.id, ({ active }) => {
+      if (active) {
+        this.timeControlPanel.announce("Manual door switch in range. Press E to toggle it.");
+      }
+    });
+    this.triggerSystem.connect(triggerConfig.delayedActivation.id, () => {
+      this.timeControlPanel.announce("Delayed activation complete. Facility indicator enabled.");
+    });
+    this.triggerSystem.connect(this.objectiveTrigger.id, () => {
+      this.timeControlPanel.announce("Dual-switch circuit conditions met.");
+    });
+  }
+
+  updateObjectiveTrigger() {
+    if (this.objectiveTrigger.update(this.objectiveConditions)) {
+      this.triggerSystem.emit(this.objectiveTrigger.id, { active: true });
+    }
   }
 
   createTimeObjects(timeOffsetSystem) {
@@ -201,6 +297,7 @@ export class PlayingState {
   update(deltaTime, context) {
     const input = context.input;
     let suppressPlayerInput = this.isAdjustingTimeOffset;
+    this.manualSwitch.update(deltaTime);
 
     if (input.wasPointerPressed()) {
       const pointer = input.getPointerPosition();
@@ -212,7 +309,6 @@ export class PlayingState {
     }
 
     if (input.wasKeyPressed(GAME_CONFIG.controls.interact)) {
-      const nearbyObject = this.getNearestTimeObject();
       const device = GAME_CONFIG.interaction.timeControl;
       const playerCenterX = this.player.x + this.player.width / 2;
       const playerCenterY = this.player.y + this.player.height / 2;
@@ -220,12 +316,34 @@ export class PlayingState {
         playerCenterX - device.x,
         playerCenterY - device.y,
       );
+      const nearestObject = this.getNearestTimeObject();
+      const objectDistance = nearestObject
+        ? getDistanceToObject(nearestObject, playerCenterX, playerCenterY)
+        : Number.POSITIVE_INFINITY;
+      const switchDistance = getDistanceToObject(
+        this.manualSwitch,
+        playerCenterX,
+        playerCenterY,
+      );
       if (
-        nearbyObject &&
-        (deviceDistance > device.range ||
-          getDistanceToObject(nearbyObject, playerCenterX, playerCenterY) < deviceDistance)
+        !this.isAdjustingTimeOffset &&
+        switchDistance <= this.manualSwitch.interactionRange &&
+        switchDistance < objectDistance &&
+        switchDistance < deviceDistance
       ) {
-        this.selectTimeObject(nearbyObject);
+        suppressPlayerInput = true;
+        if (this.manualSwitch.interact()) {
+          this.triggerSystem.emit(this.manualSwitch.id, {
+            active: this.manualSwitch.isActive,
+          });
+        } else {
+          this.timeControlPanel.announce("Manual switch is cooling down. Try again shortly.");
+        }
+      } else if (
+        nearestObject &&
+        (deviceDistance > device.range || objectDistance < deviceDistance)
+      ) {
+        this.selectTimeObject(nearestObject);
         suppressPlayerInput = true;
       } else if (!this.isAdjustingTimeOffset) {
         const linked = this.player.interactWith(device);
@@ -259,6 +377,18 @@ export class PlayingState {
       this.physicsSystem,
       this.colliders,
     );
+    const proximity = this.manualSwitchProximity.update(this.player);
+    if (proximity.entered || proximity.exited) {
+      this.triggerSystem.emit(this.manualSwitchProximity.id, {
+        active: proximity.isInside,
+      });
+    }
+    if (this.pressureSwitch.update(this.player)) {
+      this.triggerSystem.emit(this.pressureSwitch.id, {
+        active: this.pressureSwitch.isActive,
+      });
+    }
+    this.delayedActivation.update(deltaTime);
   }
 
   getNearestTimeObject() {
@@ -366,6 +496,27 @@ export class PlayingState {
   }
 
   render(renderer) {
+    this.manualSwitch.render(renderer, { nearby: this.manualSwitchProximity.isInside });
+    const playerCenterX = this.player.x + this.player.width / 2;
+    const playerCenterY = this.player.y + this.player.height / 2;
+    const pressureDistance = getDistanceToObject(
+      this.pressureSwitch,
+      playerCenterX,
+      playerCenterY,
+    );
+    this.pressureSwitch.render(renderer, {
+      nearby: pressureDistance <= GAME_CONFIG.timeOffsetControl.interactionRange,
+    });
     this.player.render(renderer);
+    if (this.objectiveTrigger.isComplete) {
+      renderer.drawText(
+        "DUAL-SWITCH CIRCUIT / CONDITIONS MET",
+        GAME_CONFIG.canvas.width / 2,
+        GAME_CONFIG.canvas.height - 22,
+        GAME_CONFIG.colors.green,
+        "9px monospace",
+        "center",
+      );
+    }
   }
 }
