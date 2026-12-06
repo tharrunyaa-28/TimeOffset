@@ -106,6 +106,14 @@ and main-menu actions. Completing Level 5 opens the final Game Complete state.
 The Game Over state is available through its menu button and does not fire
 automatically.
 
+Phase 18 adds optional Web Audio cues and ambience, unlocked only after a
+browser user gesture. The HUD includes an accessible MUTE/UNMUTE control.
+Short synthesized cues cover jumps, interactions, switches, offset changes,
+objectives, hazards, wins, and failures. A bounded particle system provides
+clock, offset-state, dust, success, and hazard feedback without retaining
+unbounded animation objects. Level entry uses a brief visual transition, while
+pause, menu navigation, and existing gameplay remain unchanged.
+
 ## Objective and time mechanic
 
 Solve single-screen puzzles by changing when time-controlled objects move or

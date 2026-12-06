@@ -2,6 +2,7 @@ import { GAME_CONFIG } from "../config.js";
 
 function assertElements(elements) {
   for (const [name, element] of Object.entries(elements)) {
+    if (name === "muteButton" && element === null) continue;
     if (!element || typeof element !== "object") {
       throw new TypeError(`Game HUD requires its ${name} element.`);
     }
@@ -32,6 +33,7 @@ export class GameHUD {
     announcement,
     restartButton,
     pauseButton,
+    muteButton = null,
     timerConfig = GAME_CONFIG.hud.timer,
   }) {
     const elements = {
@@ -50,6 +52,7 @@ export class GameHUD {
       announcement,
       restartButton,
       pauseButton,
+      muteButton,
     };
     assertElements(elements);
     if (
@@ -82,15 +85,17 @@ export class GameHUD {
     this.isAttached = false;
     this.onRestart = null;
     this.onTogglePause = null;
+    this.onToggleMute = null;
     this.handleRestart = () => this.onRestart?.();
     this.handlePause = () => this.onTogglePause?.();
+    this.handleMute = () => this.onToggleMute?.();
     root.hidden = true;
     this.elements.levelName.textContent = GAME_CONFIG.hud.levelLabel;
     this.elements.timerLabel.textContent =
       timer.mode === "countdown" ? "TIME REMAINING" : "ELAPSED TIME";
   }
 
-  attach({ onRestart, onTogglePause }) {
+  attach({ onRestart, onTogglePause, onToggleMute = null }) {
     if (typeof onRestart !== "function" || typeof onTogglePause !== "function") {
       throw new TypeError("Game HUD controls require restart and pause handlers.");
     }
@@ -99,8 +104,12 @@ export class GameHUD {
     }
     this.onRestart = onRestart;
     this.onTogglePause = onTogglePause;
+    this.onToggleMute = typeof onToggleMute === "function" ? onToggleMute : null;
     this.elements.restartButton.addEventListener("click", this.handleRestart);
     this.elements.pauseButton.addEventListener("click", this.handlePause);
+    if (this.elements.muteButton) {
+      this.elements.muteButton.addEventListener("click", this.handleMute);
+    }
     this.isAttached = true;
     return true;
   }
@@ -111,6 +120,9 @@ export class GameHUD {
     }
     this.elements.restartButton.removeEventListener("click", this.handleRestart);
     this.elements.pauseButton.removeEventListener("click", this.handlePause);
+    if (this.elements.muteButton) {
+      this.elements.muteButton.removeEventListener("click", this.handleMute);
+    }
     this.onRestart = null;
     this.onTogglePause = null;
     this.isAttached = false;
@@ -174,6 +186,13 @@ export class GameHUD {
     this.elements.pauseButton.textContent = isPaused ? "RESUME" : "PAUSE";
     this.elements.pauseButton.setAttribute("aria-pressed", String(isPaused));
     this.elements.pauseStatus.hidden = !isPaused;
+  }
+
+  setMuted(muted) {
+    if (this.elements.muteButton) {
+      this.elements.muteButton.textContent = muted ? "UNMUTE" : "MUTE";
+      this.elements.muteButton.setAttribute("aria-pressed", String(muted));
+    }
   }
 
   announce(message) {

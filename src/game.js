@@ -5,6 +5,8 @@ import { InputManager } from "./core/input-manager.js";
 import { Renderer } from "./core/renderer.js";
 import { StateManager } from "./core/state-manager.js";
 import { ProgressManager } from "./core/progress-manager.js";
+import { AudioManager } from "./core/audio-manager.js";
+import { EffectsManager } from "./core/effects-manager.js";
 import { Player } from "./entities/player.js";
 import { TimeMovingObstacle } from "./entities/time-moving-obstacle.js";
 import { TimeOffsetSystem } from "./systems/time-offset-system.js";
@@ -39,6 +41,7 @@ export class Game {
     playingHeading,
     playingBackButton,
     status,
+    muteButton = null,
     levelSelectButton,
     levelSelectScreen,
     levelSelectGrid,
@@ -96,6 +99,7 @@ export class Game {
     this.playingHeading = playingHeading;
     this.playingBackButton = playingBackButton;
     this.status = status;
+    this.muteButton = muteButton;
     this.levelSelectButton = levelSelectButton;
     this.levelSelectScreen = levelSelectScreen;
     this.levelSelectGrid = levelSelectGrid;
@@ -127,6 +131,8 @@ export class Game {
     this.gameLoop = null;
     this.isInitialized = false;
     this.progressManager = new ProgressManager();
+    this.audioManager = new AudioManager();
+    this.effectsManager = new EffectsManager();
     this.pausedFromStateName = null;
     this.lastPlayingStateName = null;
     this.stateContext = {
@@ -143,6 +149,7 @@ export class Game {
     this.onReturnToTitle = this.onReturnToTitle.bind(this);
     this.onRestartLevel = this.onRestartLevel.bind(this);
     this.onTogglePause = this.onTogglePause.bind(this);
+    this.onToggleMute = this.onToggleMute.bind(this);
     this.onLevelCompleteTitle = this.onLevelCompleteTitle.bind(this);
     this.onOpenLevelSelect = this.onOpenLevelSelect.bind(this);
     this.onCloseLevelSelect = this.onCloseLevelSelect.bind(this);
@@ -261,6 +268,8 @@ export class Game {
         timeControlPanel: this.timeControlPanel,
         hud: this.hud,
         onLevelComplete: ({ levelConfig }) => this.handleLevelComplete(levelConfig),
+        audioManager: this.audioManager,
+        effectsManager: this.effectsManager,
       });
       this.stateManager.register("playing", this.playingState);
       for (const levelConfig of Object.values(GAME_CONFIG.levels)) {
@@ -291,6 +300,8 @@ export class Game {
           levelCompleteRestartButton: this.levelCompleteRestartButton,
           levelCompleteCopy: this.levelCompleteCopy,
           onLevelComplete: ({ levelConfig }) => this.handleLevelComplete(levelConfig),
+          audioManager: this.audioManager,
+          effectsManager: this.effectsManager,
         });
         this.levelStates.set(levelConfig.id, levelState);
         this.stateManager.register(levelConfig.id, levelState);
@@ -331,6 +342,7 @@ export class Game {
     this.hud?.attach({
       onRestart: this.onRestartLevel,
       onTogglePause: this.onTogglePause,
+      onToggleMute: this.onToggleMute,
     });
     this.instructionsScreen.hidden = true;
     if (!this.stateManager.currentState) {
@@ -343,6 +355,8 @@ export class Game {
   }
 
   onStartLevel(levelId) {
+    this.audioManager.unlock();
+    this.audioManager.startAmbience();
     if (!this.progressManager.isUnlocked(levelId)) {
       this.status.textContent = "LEVEL LOCKED / COMPLETE THE PREVIOUS LEVEL";
       return false;
@@ -429,11 +443,19 @@ export class Game {
     this.getActivePlayingState()?.restartLevel();
   }
 
+  onToggleMute() {
+    const muted = this.audioManager.toggleMute();
+    this.hud?.setMuted(muted);
+    this.hud?.announce(muted ? "Audio muted." : "Audio enabled.");
+    return muted;
+  }
+
   onTogglePause() {
     const active = this.getActivePlayingState();
     if (!active) return;
     active.togglePause();
     if (active.isPaused) {
+      this.audioManager.stopAmbience();
       this.pausedFromStateName = this.stateManager.currentName;
       this.stateManager.currentName = "paused";
       this.pausedScreen.hidden = false;
@@ -448,6 +470,7 @@ export class Game {
   onResumePaused() {
     const active = this.getActivePlayingState();
     if (active?.isPaused) active.togglePause();
+    this.audioManager.startAmbience();
     this.pausedScreen.hidden = true;
     if (this.pausedFromStateName) this.stateManager.currentName = this.pausedFromStateName;
   }

@@ -62,6 +62,7 @@ const gameHUDElements = {
   announcement: document.querySelector("#hud-announcement"),
   restartButton: document.querySelector("#hud-restart-button"),
   pauseButton: document.querySelector("#hud-pause-button"),
+  muteButton: document.querySelector("#hud-mute-button"),
 };
 const timeControlPanelElements = {
   root: document.querySelector("#time-control-panel"),
@@ -165,6 +166,7 @@ const game = new Game({
   gameCompleteTitleButton,
   timeControlPanel,
   hud,
+  muteButton: gameHUDElements.muteButton,
 });
 game.initialize();
 

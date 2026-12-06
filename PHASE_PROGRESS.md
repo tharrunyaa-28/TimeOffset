@@ -218,5 +218,18 @@
 
 ## Later phases
 
-Audio and visual polish (Phase 18) and later requested phases remain
-unimplemented. Do not start them until explicitly requested.
+## Phase 18 — Audio, Animations and Visual Polish
+
+- [x] Add a gesture-gated Web Audio manager with synthesized gameplay cues.
+- [x] Add optional ambience and accessible MUTE/UNMUTE control.
+- [x] Add bounded clock, offset, success, dust, and hazard particle effects.
+- [x] Add interaction, objective, win, hazard, and level-transition feedback.
+- [x] Preserve existing physics, collision, puzzle, and navigation behavior.
+- [x] Add automated coverage for mute fallback and bounded effects.
+- [x] Complete browser audio/mute smoke verification.
+- [ ] Commit and push Phase 18 to `origin/main`.
+
+## Later phases
+
+Quality assurance and final release (Phases 19–20) remain unimplemented.
+Do not start them until explicitly requested.

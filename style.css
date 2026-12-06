@@ -259,6 +259,21 @@ h1 span {
   visibility: hidden;
 }
 
+.playing-screen.level-enter {
+  animation: level-enter 320ms ease-out both;
+}
+
+@keyframes level-enter {
+  0% {
+    opacity: 0;
+    filter: brightness(1.8);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
 .playing-screen:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -5px;

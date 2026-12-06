@@ -77,6 +77,8 @@ export class PlayingState {
     triggerConfig = null,
     puzzleConfig = null,
     onLevelComplete = null,
+    audioManager = null,
+    effectsManager = null,
   }) {
     if (
       !timeControlPanel ||
@@ -130,6 +132,8 @@ export class PlayingState {
     this.levelCompleteCopy = levelCompleteCopy;
     this.onLevelComplete =
       typeof onLevelComplete === "function" ? onLevelComplete : null;
+    this.audioManager = audioManager;
+    this.effectsManager = effectsManager;
     this.puzzleConfig = puzzleConfig ?? levelConfig?.puzzle ?? GAME_CONFIG.puzzles.testBay;
     triggerConfig ??= levelConfig
       ? levelConfig.manualSwitches
@@ -480,6 +484,13 @@ export class PlayingState {
         this.score += scoring.objectivePoints;
         this.hud?.announce(`${objective.name}: +${scoring.objectivePoints} points.`);
         this.timeControlPanel.announce(`${objective.name} / OBJECTIVE COMPLETE.`);
+        this.audioManager?.playCue("objective");
+        this.effectsManager?.emit(
+          this.player.x + this.player.width / 2,
+          this.player.y,
+          "success",
+          10,
+        );
         if (this.levelConfig && !this.isGuidedTutorial) {
           this.renderTutorialStep();
         }
@@ -499,6 +510,7 @@ export class PlayingState {
           this.hud?.announce(
             `Puzzle complete: +${scoring.completionBonus} completion bonus and +${timeBonus} time bonus.`,
           );
+          this.audioManager?.playCue("complete");
         }
       },
     });
@@ -815,6 +827,9 @@ export class PlayingState {
         this.levelConfig?.arenaTitle ?? "TEMPORAL RESEARCH FACILITY";
     }
     this.playingScreen.classList.remove("time-control-active");
+    this.playingScreen.classList.remove("level-enter");
+    void this.playingScreen.offsetWidth;
+    this.playingScreen.classList.add("level-enter");
     this.timeControlPanel.hide();
     if (this.tutorialPanel) {
       this.tutorialPanel.hidden = !this.levelConfig;
@@ -842,9 +857,11 @@ export class PlayingState {
       throw new RangeError("Playing-state delta time must be finite and non-negative.");
     }
     if (this.isPaused || this.isLevelComplete) {
+      this.effectsManager?.update(deltaTime);
       this.updateHud();
       return;
     }
+    this.effectsManager?.update(deltaTime);
     this.elapsedTime += deltaTime;
     const input = context.input;
     this.hazardRecoveryTime = Math.max(0, this.hazardRecoveryTime - deltaTime);
@@ -941,6 +958,15 @@ export class PlayingState {
       this.physicsSystem,
       this.colliders,
     );
+    if (jumpPressed && this.player.state === "jumping") {
+      this.audioManager?.playCue("jump");
+      this.effectsManager?.emit(
+        this.player.x + this.player.width / 2,
+        this.player.y + this.player.height,
+        "dust",
+        5,
+      );
+    }
     if (this.hazardRecoveryTime === 0) {
       const collidedHazard = this.hazards.find(
         (hazard) =>
@@ -993,6 +1019,9 @@ export class PlayingState {
 
   handleHazardContact(hazard) {
     this.physicsSystem.respawn(this.player);
+    this.audioManager?.playCue("hazard");
+    this.effectsManager?.emit(hazard.x + hazard.width / 2, hazard.y, "hazard", 12);
+    this.effectsManager?.flash(0.18);
     this.hazardRecoveryTime = GAME_CONFIG.hazards.recoveryDuration;
     this.hazardFailureFeedbackTime = GAME_CONFIG.hazards.failureFeedbackDuration;
 
@@ -1259,6 +1288,13 @@ export class PlayingState {
     }
     this.levelCompleteRestartButton.focus();
     this.hud?.announce(`${this.levelConfig?.label ?? "Level"} complete. The exit is reached.`);
+    this.audioManager?.playCue("complete");
+    this.effectsManager?.emit(
+      this.player.x + this.player.width / 2,
+      this.player.y,
+      "success",
+      16,
+    );
     this.updateHud();
     this.onLevelComplete?.({ levelConfig: this.levelConfig, state: this });
     return true;
@@ -1305,6 +1341,13 @@ export class PlayingState {
     this.triggerSystem.emit(manualSwitch.id, {
       active: manualSwitch.isActive,
     });
+    this.audioManager?.playCue("switch");
+    this.effectsManager?.emit(
+      manualSwitch.x + manualSwitch.width / 2,
+      manualSwitch.y,
+      "clock",
+      8,
+    );
     return true;
   }
 
@@ -1394,6 +1437,13 @@ export class PlayingState {
     this.timeControlPanel.update(this.selectedTimeObject, true);
     this.timeControlPanel.announce(
       `${this.selectedTimeObject.displayName} target offset ${targetOffset > 0 ? "+" : ""}${targetOffset.toFixed(2)} seconds.`,
+    );
+    this.audioManager?.playCue("offset");
+    this.effectsManager?.emit(
+      this.selectedTimeObject.x + (this.selectedTimeObject.width ?? 0) / 2,
+      this.selectedTimeObject.y,
+      targetOffset >= 0 ? "delayed" : "advanced",
+      5,
     );
     if (
       this.levelConfig &&
@@ -1497,5 +1547,6 @@ export class PlayingState {
         "center",
       );
     }
+    this.effectsManager?.render(renderer);
   }
 }
