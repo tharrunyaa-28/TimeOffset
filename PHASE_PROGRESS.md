@@ -148,7 +148,7 @@
   formatting, scoring, pause/resume, reset, and time-clock restoration.
 - [x] Run the complete Node.js suite and browser verification; update project
   documentation and review the Phase 13 diff.
-- [ ] Commit and push Phase 13 to `origin/main`; verify the remote branch.
+- [x] Commit and push Phase 13 to `origin/main`; verify the remote branch.
 
 ## Later phases
 
