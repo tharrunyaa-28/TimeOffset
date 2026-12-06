@@ -6,6 +6,10 @@ export const GAME_CONFIG = Object.freeze({
   loop: Object.freeze({
     maxDeltaTime: 0.1,
   }),
+  timeOffset: Object.freeze({
+    minimumTransitionDuration: 0.2,
+    maximumOffsetChangeRate: 6,
+  }),
   controls: Object.freeze({
     moveLeft: Object.freeze(["a", "ArrowLeft"]),
     moveRight: Object.freeze(["d", "ArrowRight"]),

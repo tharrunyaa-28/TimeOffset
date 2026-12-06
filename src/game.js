@@ -5,7 +5,9 @@ import { InputManager } from "./core/input-manager.js";
 import { Renderer } from "./core/renderer.js";
 import { StateManager } from "./core/state-manager.js";
 import { Player } from "./entities/player.js";
+import { TimeOffsetSystem } from "./systems/time-offset-system.js";
 import { drawTemporalFacility } from "./systems/temporal-facility.js";
+import { drawTimeOffsetDemo, registerTimeOffsetDemo } from "./systems/time-offset-demo.js";
 import { PlayingState } from "./states/playing-state.js";
 import { TitleState } from "./states/title-state.js";
 
@@ -34,6 +36,8 @@ export class Game {
     this.inputManager = new InputManager({ canvas });
     this.stateManager = new StateManager();
     this.player = new Player();
+    this.timeOffsetSystem = new TimeOffsetSystem();
+    registerTimeOffsetDemo(this.timeOffsetSystem);
     this.renderer = null;
     this.gameLoop = null;
     this.isInitialized = false;
@@ -41,6 +45,7 @@ export class Game {
       game: this,
       input: this.inputManager,
       assets: this.assetManager,
+      timeOffsetSystem: this.timeOffsetSystem,
     };
 
     this.onStart = this.onStart.bind(this);
@@ -127,6 +132,7 @@ export class Game {
   }
 
   update(deltaTime) {
+    this.timeOffsetSystem.update(deltaTime);
     this.stateContext.deltaTime = deltaTime;
     this.stateManager.update(deltaTime, this.stateContext);
   }
@@ -134,6 +140,7 @@ export class Game {
   render(deltaTime, timeSeconds) {
     this.renderer.render(timeSeconds);
     drawTemporalFacility(this.renderer, timeSeconds, this.player.deviceActive);
+    drawTimeOffsetDemo(this.renderer, this.timeOffsetSystem);
     this.stateContext.deltaTime = deltaTime;
     this.stateManager.render(this.renderer, this.stateContext);
     this.inputManager.endFrame();

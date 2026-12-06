@@ -63,7 +63,18 @@
 - [x] Verify game controls, collision behavior, and browser console; update documentation.
 - [x] Commit and push Phase 06 to `origin/main`; stop before Phase 07.
 
+## Phase 07 — Time Offset Engine (Core Mechanic)
+
+- [x] Add an independent global simulation clock and per-object base timelines, signed offsets, effective times, and speed multipliers.
+- [x] Add smooth offset transitions, pause/resume with queued changes, continuity-preserving reset, synchronization, and derived time-state labels.
+- [x] Add a visible three-stream test panel showing advanced, synchronized, and delayed timelines with independently moving markers.
+- [x] Test signed offsets, smooth and large transitions, independent speeds, pause/resume, reset, synchronization, invalid inputs, and the visible demo.
+- [x] Update README and instructions to explain the time model, behavior, and planned player-facing control rules.
+- [ ] Run browser verification and review the rendered demo and console.
+- [ ] Commit and push Phase 07 to `origin/main`; stop before Phase 08.
+
 ## Later phases
 
-The time-offset mechanic and playable levels have not been implemented yet.
-Wait for explicit phase instructions before adding later-phase gameplay.
+Player-facing time controls, time-controlled puzzle objects, triggers, and
+playable levels have not been implemented yet. Wait for explicit phase
+instructions before adding later-phase gameplay.
