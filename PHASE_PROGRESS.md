@@ -70,8 +70,8 @@
 - [x] Add a visible three-stream test panel showing advanced, synchronized, and delayed timelines with independently moving markers.
 - [x] Test signed offsets, smooth and large transitions, independent speeds, pause/resume, reset, synchronization, invalid inputs, and the visible demo.
 - [x] Update README and instructions to explain the time model, behavior, and planned player-facing control rules.
-- [ ] Run browser verification and review the rendered demo and console.
-- [ ] Commit and push Phase 07 to `origin/main`; stop before Phase 08.
+- [ ] Verify the rendered demo and browser console; Playwright could not launch because its Chromium executable is unavailable. The static server returned HTTP 200 and the Game module imported in Node.
+- [x] Commit and push Phase 07 to `origin/main`; stop before Phase 08.
 
 ## Later phases
 
