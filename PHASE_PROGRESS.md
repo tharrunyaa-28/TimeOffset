@@ -10,6 +10,17 @@
 - [x] Run automated checks (`node --test`: zero test files; JavaScript syntax checks passed) and browser checks for title rendering, both buttons, keyboard-operable instructions, responsive Canvas sizing, and console errors.
 - [x] Commit Phase 01 and push to `origin/main` after review and validation.
 
+## Phase 02 — Core Game Architecture
+
+- [x] Add a central game controller and requestAnimationFrame loop with bounded delta-time updates.
+- [x] Add separate keyboard/pointer input, Canvas renderer, state manager, and image/audio asset manager modules.
+- [x] Add title and playing states and connect the Start Game action to a working state transition.
+- [x] Centralize canvas dimensions, controls, and loop settings.
+- [x] Add focused automated tests and update project documentation.
+- [x] Verify browser initialization, title/playing navigation, input registration, rendering loop, and cleanup.
+- [x] Commit and push Phase 02 to `origin/main`; stop before Phase 03.
+
 ## Later phases
 
-No later-phase gameplay has been implemented. Wait for explicit phase instructions before adding mechanics or levels.
+No player movement, time-offset mechanic, or playable levels have been implemented.
+Wait for explicit phase instructions before adding later-phase gameplay.

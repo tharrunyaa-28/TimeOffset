@@ -110,7 +110,8 @@ button {
 }
 
 .title-screen,
-.instructions-screen {
+.instructions-screen,
+.playing-screen {
   position: absolute;
   inset: 0;
   display: flex;
@@ -122,7 +123,8 @@ button {
 }
 
 .title-screen[hidden],
-.instructions-screen[hidden] {
+.instructions-screen[hidden],
+.playing-screen[hidden] {
   display: none;
 }
 
@@ -231,7 +233,8 @@ h1 span {
   color: #a5b1c4;
 }
 
-.instructions-screen {
+.instructions-screen,
+.playing-screen {
   z-index: 1;
   overflow-y: auto;
   justify-content: center;
@@ -244,7 +247,13 @@ h1 span {
   color: var(--accent);
 }
 
-.instructions-screen h2 {
+.playing-screen .panel-label {
+  margin: 0 0 8px;
+  color: var(--accent);
+}
+
+.instructions-screen h2,
+.playing-screen h2 {
   margin: 0 0 18px;
   color: #f1f3f8;
   font-family: "Arial Narrow", Impact, sans-serif;
@@ -259,6 +268,14 @@ h1 span {
   font-size: clamp(11px, 1.25vw, 14px);
   line-height: 1.7;
   text-align: left;
+}
+
+.playing-screen > p:not(.panel-label) {
+  width: min(520px, 100%);
+  margin: 0 0 12px;
+  color: #c4cede;
+  font-size: clamp(11px, 1.25vw, 14px);
+  line-height: 1.7;
 }
 
 .instructions-screen .phase-note {
@@ -348,11 +365,16 @@ h1 span {
     font-size: 7px;
   }
 
-  .instructions-screen {
+  .instructions-screen,
+  .playing-screen {
     padding: 20px 14px;
   }
 
   .instructions-screen > p:not(.panel-label) {
+    font-size: 10px;
+  }
+
+  .playing-screen > p:not(.panel-label) {
     font-size: 10px;
   }
 

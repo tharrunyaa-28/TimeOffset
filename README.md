@@ -9,10 +9,11 @@ progressively harder levels.
 
 ## Phase 01 scope
 
-Phase 01 establishes the responsive Canvas application shell, title screen,
-and instructions panel only. The Start Game button reports that playable levels
-will arrive in a later phase. There is no time-offset mechanic, playable level,
-score, timer, pause, win, or lose logic in this phase.
+Phase 01 established the responsive Canvas application shell, title screen, and
+instructions panel. Phase 02 adds the game loop and title/playing state
+architecture. The playing screen confirms the core is running; it is not a
+playable level. There is no time-offset mechanic, player movement, score, timer,
+pause, win, or lose logic yet.
 
 ## Objective and planned mechanics
 
@@ -24,14 +25,15 @@ later phase.
 
 ## Controls
 
-- **Start Game** — acknowledges that gameplay is planned for a later phase.
+- **Start Game** — switches from the title screen to the Phase 02 playing state.
 - **Instructions** — opens the concept and phase-scope panel.
 - **Back to Title** — returns from the instructions panel.
 - All actions use native buttons and are keyboard accessible.
 
-No movement, time-adjustment, pause, or restart gameplay controls are active in
-Phase 01. Controls for the playable game will be documented before implementing
-the time-offset mechanic.
+The configured future gameplay keys are A / Left Arrow (move left), D / Right
+Arrow (move right), W / Up Arrow / Space (jump), and E (interact). These actions
+are not wired to gameplay yet. Controls for time adjustment will be documented
+before implementing that mechanic.
 
 ## Technology
 
@@ -55,19 +57,23 @@ Open `http://localhost:8000/`. The project has no dependency-install step.
 
 - `index.html`, `style.css` — accessible title screen and responsive layout
 - `src/main.js` — DOM validation and application initialization
-- `src/game.js` — title-screen Canvas rendering and UI interactions
-- `src/config.js` — logical Canvas dimensions and visual configuration
+- `src/game.js` — game orchestration, state wiring, and lifecycle cleanup
+- `src/config.js` — logical Canvas dimensions, controls, loop and visual configuration
+- `src/core/` — delta-time animation loop, keyboard/pointer input, Canvas rendering,
+  state transitions, and cached image/audio loading
+- `src/states/` — title and playing screen states
+- `tests/` — automated Node.js core architecture tests
+- `package.json` — ES module configuration and built-in test command
 - `PHASE_PROGRESS.md` — implementation checklist by phase
 
 ## Validation
 
-Run available Node.js tests from this directory:
+Run the Node.js test suite from this directory:
 
 ```powershell
-node --test
+npm test
 ```
 
-Phase 01 browser checks should confirm that the title screen loads, the canvas
-keeps its 16:9 ratio at different viewport sizes, Start Game shows its
-phase-appropriate message, and Instructions opens and closes using mouse and
-keyboard without browser console errors.
+Browser checks should confirm that the title screen loads, Start Game switches
+to the playing state and back, Instructions opens and closes, the Canvas
+animation loop runs without duplicate frames, and there are no console errors.
