@@ -306,3 +306,12 @@ unlock, restart behavior, and completion conditions. Browser smoke checks
 confirm that all five levels launch and that restart, pause/resume, title
 navigation, and Free Play remain available. These checks do not constitute a
 hands-on manual traversal of every level.
+
+## Phase 19 quality assurance
+
+The automated suite covers core timelines, player physics, collision,
+switches, triggers, doors, platforms, hazards, objectives, HUD/timer scoring,
+all five level configurations, navigation/progress persistence, and audio and
+particle fallbacks. Browser QA confirms initialization, title and level
+navigation, pause/resume, restart controls, and the 16:9 application shell.
+The hands-on traversal of every level remains a manual verification item.
