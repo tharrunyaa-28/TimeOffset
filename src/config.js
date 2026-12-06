@@ -12,6 +12,24 @@ export const GAME_CONFIG = Object.freeze({
     jump: Object.freeze(["w", "ArrowUp", " "]),
     interact: "e",
   }),
+  player: Object.freeze({
+    width: 34,
+    height: 56,
+    startX: 92,
+    moveSpeed: 270,
+    jumpVelocity: 560,
+    gravity: 1400,
+    floorY: 590,
+    minX: 72,
+    maxX: 1208,
+  }),
+  interaction: Object.freeze({
+    timeControl: Object.freeze({
+      x: 390,
+      y: 548,
+      range: 112,
+    }),
+  }),
   colors: Object.freeze({
     background: "#111a27",
     grid: "rgba(151, 185, 197, 0.07)",
@@ -31,5 +49,7 @@ export const GAME_CONFIG = Object.freeze({
     purple: "#ac8cff",
     hazard: "#fa6474",
     green: "#81e6a3",
+    playerSuit: "#263f52",
+    playerTrim: "#dce9ef",
   }),
 });

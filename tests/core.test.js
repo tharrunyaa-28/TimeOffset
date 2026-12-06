@@ -1,11 +1,165 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { GAME_CONFIG } from "../src/config.js";
 import { AssetManager } from "../src/core/asset-manager.js";
 import { GameLoop } from "../src/core/game-loop.js";
 import { InputManager } from "../src/core/input-manager.js";
 import { Renderer } from "../src/core/renderer.js";
 import { StateManager } from "../src/core/state-manager.js";
+import { Player } from "../src/entities/player.js";
 import { drawTemporalFacility } from "../src/systems/temporal-facility.js";
+
+class TestInput {
+  constructor() {
+    this.down = new Set();
+    this.pressed = new Set();
+  }
+
+  isKeyDown(key) {
+    return this.down.has(key.toLowerCase());
+  }
+
+  wasKeyPressed(key) {
+    return this.pressed.has(key.toLowerCase());
+  }
+
+  press(key) {
+    this.down.add(key.toLowerCase());
+    this.pressed.add(key.toLowerCase());
+  }
+
+  release(key) {
+    this.down.delete(key.toLowerCase());
+    this.pressed.delete(key.toLowerCase());
+  }
+
+  endFrame() {
+    this.pressed.clear();
+  }
+}
+
+test("player movement updates position, facing, and animation state", () => {
+  const player = new Player();
+  const input = new TestInput();
+  const startX = player.x;
+
+  input.press("d");
+  player.update(0.1, input);
+  assert.equal(player.x, startX + 27);
+  assert.equal(player.velocityX, 270);
+  assert.equal(player.facing, 1);
+  assert.equal(player.state, "walking");
+
+  input.release("d");
+  input.press("ArrowLeft");
+  player.update(0.1, input);
+  assert.equal(player.facing, -1);
+  assert.equal(player.state, "walking");
+
+  input.release("ArrowLeft");
+  player.update(0.1, input);
+  assert.equal(player.velocityX, 0);
+  assert.equal(player.state, "idle");
+});
+
+test("player jumps once, transitions to falling, and lands on the floor", () => {
+  const player = new Player();
+  const input = new TestInput();
+  const floorPosition = player.y;
+
+  input.press(" ");
+  player.update(0.1, input);
+  assert.equal(player.isGrounded, false);
+  assert.equal(player.state, "jumping");
+  assert.ok(player.y < floorPosition);
+  input.endFrame();
+
+  for (let frame = 0; frame < 4; frame += 1) {
+    player.update(0.1, input);
+  }
+  assert.equal(player.state, "falling");
+  const fallingY = player.y;
+  player.update(0.1, input);
+  assert.ok(player.y > fallingY);
+
+  for (let frame = 0; frame < 20 && !player.isGrounded; frame += 1) {
+    player.update(0.1, input);
+  }
+  assert.equal(player.isGrounded, true);
+  assert.equal(player.y, floorPosition);
+  assert.equal(player.velocityY, 0);
+  assert.equal(player.state, "idle");
+
+  input.press("w");
+  player.update(0.1, input);
+  assert.equal(player.state, "jumping");
+  input.endFrame();
+  input.press("w");
+  player.update(0.1, input);
+  assert.equal(player.state, "jumping");
+  assert.notEqual(player.velocityY, -GAME_CONFIG.player.jumpVelocity);
+});
+
+test("player stays inside horizontal arena boundaries", () => {
+  const player = new Player();
+  const input = new TestInput();
+
+  input.press("d");
+  for (let frame = 0; frame < 100; frame += 1) {
+    player.update(0.1, input);
+  }
+  assert.equal(player.x, GAME_CONFIG.player.maxX - player.width);
+  assert.equal(player.velocityX, 0);
+  assert.equal(player.state, "idle");
+
+  input.release("d");
+  input.press("a");
+  for (let frame = 0; frame < 100; frame += 1) {
+    player.update(0.1, input);
+  }
+  assert.equal(player.x, GAME_CONFIG.player.minX);
+  assert.equal(player.velocityX, 0);
+  assert.equal(player.state, "idle");
+});
+
+test("time-device interaction gives range-based temporary feedback", () => {
+  const player = new Player();
+  const target = GAME_CONFIG.interaction.timeControl;
+  const input = new TestInput();
+
+  player.x = target.x - player.width / 2;
+  assert.equal(player.interactWith(target), true);
+  assert.equal(player.deviceActive, true);
+  assert.equal(player.interactionMessage, "TIME DEVICE LINKED");
+  player.update(1.5, input);
+  assert.equal(player.deviceActive, false);
+  assert.equal(player.interactionMessage, "");
+
+  player.x = GAME_CONFIG.player.minX;
+  assert.equal(player.interactWith(target), false);
+  assert.equal(player.deviceActive, false);
+  assert.equal(player.interactionMessage, "NO DEVICE IN RANGE");
+  assert.throws(() => player.interactWith({ x: 1, y: 1 }), /target position and non-negative range/);
+});
+
+test("player renderer draws character and active interaction cues", () => {
+  const player = new Player();
+  const calls = [];
+  const renderer = {
+    drawRectangle: (...args) => calls.push(["rectangle", ...args]),
+    drawCircle: (...args) => calls.push(["circle", ...args]),
+    drawLine: (...args) => calls.push(["line", ...args]),
+    drawText: (...args) => calls.push(["text", ...args]),
+  };
+
+  player.x = GAME_CONFIG.interaction.timeControl.x - player.width / 2;
+  player.interactWith(GAME_CONFIG.interaction.timeControl);
+  player.render(renderer);
+  assert(calls.some(([type]) => type === "rectangle"));
+  assert(calls.some(([type]) => type === "circle"));
+  assert(calls.some(([type]) => type === "line"));
+  assert(calls.some(([, text]) => text === "TIME DEVICE LINKED"));
+});
 
 test("temporal facility draws distinct platforms, controls, switch, hazard, and exit", () => {
   const calls = [];
@@ -200,6 +354,29 @@ test("input manager tracks keyboard and pointer input and clears stale presses",
   assert.equal(input.wasKeyPressed("a"), false);
   target.dispatchEvent(new InputEvent("keyup", { key: "a", code: "KeyA" }));
   assert.equal(input.isKeyDown("a"), false);
+
+  let preventDefaultCalls = 0;
+  input.onKeyDown({
+    key: " ",
+    code: "Space",
+    repeat: false,
+    target: { matches: (selector) => selector === "[data-game-input]" },
+    preventDefault: () => {
+      preventDefaultCalls += 1;
+    },
+  });
+  assert.equal(preventDefaultCalls, 1);
+  input.onKeyDown({
+    key: " ",
+    code: "Space",
+    repeat: false,
+    target: { matches: () => false },
+    preventDefault: () => {
+      preventDefaultCalls += 1;
+    },
+  });
+  assert.equal(preventDefaultCalls, 1);
+  input.clear();
 
   canvas.dispatchEvent(
     new InputEvent("pointerdown", { clientX: 420, clientY: 230, buttons: 1 }),

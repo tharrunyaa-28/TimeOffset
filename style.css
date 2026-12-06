@@ -253,6 +253,11 @@ h1 span {
   pointer-events: none;
 }
 
+.playing-screen:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -5px;
+}
+
 .instructions-screen .panel-label {
   margin: 0 0 8px;
   color: var(--accent);

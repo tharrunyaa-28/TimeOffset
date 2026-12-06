@@ -1,3 +1,11 @@
+import { GAME_CONFIG } from "../config.js";
+
+const gameplayKeys = new Set([
+  ...GAME_CONFIG.controls.moveLeft,
+  ...GAME_CONFIG.controls.moveRight,
+  ...GAME_CONFIG.controls.jump,
+]);
+
 export class InputManager {
   constructor({ canvas, target = globalThis.window }) {
     if (!canvas || typeof canvas.addEventListener !== "function") {
@@ -97,6 +105,9 @@ export class InputManager {
   onKeyDown(event) {
     const key = String(event.key || "").toLowerCase();
     const code = String(event.code || "").toLowerCase();
+    if (gameplayKeys.has(key) && event.target?.matches?.("[data-game-input]")) {
+      event.preventDefault();
+    }
     if (!event.repeat) {
       if (key) this.keysPressed.add(key);
       if (code) this.keysPressed.add(code);

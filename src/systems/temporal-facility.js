@@ -78,15 +78,16 @@ export function drawClockMachine(renderer, centerX, centerY, timeSeconds) {
   renderer.drawText("MASTER CLOCK", centerX, centerY + 105, colors.facilityText, "10px monospace", "center");
 }
 
-export function drawTimeDevice(renderer, x, y, accent, label) {
+export function drawTimeDevice(renderer, x, y, accent, label, isActive = false) {
+  const deviceColor = isActive ? colors.green : accent;
   renderer.drawRectangle(x - 8, y + 4, 16, 38, colors.facilitySupport, colors.facilitySteel);
-  renderer.drawRectangle(x - 42, y - 38, 84, 42, colors.facilityMachine, accent, 2);
-  renderer.drawRectangle(x - 30, y - 30, 60, 7, accent);
-  renderer.drawCircle(x, y - 62, 24, colors.facilityFace, accent, 3);
-  renderer.drawCircle(x, y - 62, 9, accent);
+  renderer.drawRectangle(x - 42, y - 38, 84, 42, colors.facilityMachine, deviceColor, 2);
+  renderer.drawRectangle(x - 30, y - 30, 60, 7, deviceColor);
+  renderer.drawCircle(x, y - 62, 24, colors.facilityFace, deviceColor, 3);
+  renderer.drawCircle(x, y - 62, 9, deviceColor);
   renderer.drawLine(x, y - 62, x + 11, y - 69, colors.facilityText, 2);
   renderer.drawLine(x - 15, y - 3, x + 15, y - 3, colors.facilitySteel, 2);
-  renderer.drawText(label, x, y + 19, accent, "9px monospace", "center");
+  renderer.drawText(isActive ? "DEVICE LINKED" : label, x, y + 19, deviceColor, "9px monospace", "center");
 }
 
 export function drawTemporalBlock(renderer, x, y, accent, label) {
@@ -114,7 +115,7 @@ export function drawExitDoor(renderer, x, y) {
   renderer.drawText("EXIT", x + 51, y - 12, colors.green, "12px monospace", "center");
 }
 
-export function drawTemporalFacility(renderer, timeSeconds) {
+export function drawTemporalFacility(renderer, timeSeconds, deviceActive = false) {
   drawFacilityShell(renderer);
   drawClockMachine(renderer, 640, 290, timeSeconds);
 
@@ -128,7 +129,7 @@ export function drawTemporalFacility(renderer, timeSeconds) {
   drawPlatform(renderer, 490, 434, 260, colors.orange, "DELAYED PLATFORM");
   drawPlatform(renderer, 872, 462, 226, colors.purple, "ADVANCED PLATFORM");
 
-  drawTimeDevice(renderer, 390, 548, colors.accent, "TIME CONTROL");
+  drawTimeDevice(renderer, 390, 548, colors.accent, "TIME CONTROL", deviceActive);
   drawTemporalBlock(renderer, 218, 414, colors.accent, "SYNC");
   drawTemporalBlock(renderer, 594, 386, colors.orange, "DELAYED");
   drawTemporalBlock(renderer, 957, 414, colors.purple, "ADVANCED");

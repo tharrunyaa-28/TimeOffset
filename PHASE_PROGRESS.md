@@ -39,7 +39,19 @@
 - [x] Verify environment visibility and scaling, run tests, and update documentation.
 - [x] Commit and push Phase 04 to `origin/main`; stop before Phase 05.
 
+## Phase 05 — Player Character and Controls
+
+- [x] Add a player entity with visible idle, walking, jumping, and falling poses.
+- [x] Implement delta-time-based left/right movement, jumping, gravity, and floor landing.
+- [x] Keep the player within the arena's horizontal boundaries and track position and velocity.
+- [x] Wire A / Left Arrow, D / Right Arrow, W / Up Arrow / Space, and E through the input manager and playing state.
+- [x] Add temporary proximity feedback for the time-control device without changing object timing.
+- [x] Keep platform collision and future time-offset gameplay out of this phase.
+- [x] Test player movement, bounds, jump/landing states, interaction feedback, and rendering; update documentation.
+- [x] Verify browser controls, focus behavior, responsive rendering, and console output.
+- [x] Commit and push Phase 05 to `origin/main`; stop before Phase 06.
+
 ## Later phases
 
-No player movement, time-offset mechanic, or playable levels have been implemented.
+The time-offset mechanic and playable levels have not been implemented yet.
 Wait for explicit phase instructions before adding later-phase gameplay.
