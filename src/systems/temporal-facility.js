@@ -190,6 +190,7 @@ export function drawTemporalFacility(
     drawExitDoor(renderer, door.x, door.y, door.width, door.height);
   }
   timeObjectsById?.get("moving-obstacle")?.render(renderer);
+  timeObjectsById?.get("sweeping-time-hazard")?.render(renderer);
   timeObjectsById?.get("facility-indicator")?.render(renderer);
 
   renderer.drawRectangle(882, 580, 112, 10, colors.hazard);

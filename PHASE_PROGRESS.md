@@ -119,7 +119,22 @@
 - [x] Run browser verification and review the complete Phase 11 diff.
 - [x] Commit and push Phase 11 to `origin/main`; verified the remote branch.
 
+## Phase 12 — Temporal Hazards and Failure Conditions
+
+- [x] Add an independently offset, repeatable moving hazard with warning,
+  active, and safe states driven by its effective local time.
+- [x] Render the hazard path and clear warning/danger indicators in the test bay.
+- [x] Detect active hazard overlap and safely recall the player without adding
+  an automatic Game Over state.
+- [x] Reset the puzzle switches, platform and door timing, indicator, objective
+  progress, and exit lock on contact; protect the player during recovery.
+- [x] Test cycle boundaries, warning windows, independent offsets, movement,
+  collision, puzzle reset, and safe retry; update README and instructions.
+- [x] Run browser verification and review the complete Phase 12 diff.
+- [ ] Commit and push Phase 12 to `origin/main`; verify the remote branch.
+
 ## Later phases
 
-Playable levels have not been implemented yet. Wait for explicit phase
-instructions before adding later-phase gameplay.
+Playable levels, score, timer, pause, completion, and Game Over navigation
+have not been implemented yet. Wait for explicit phase instructions before
+adding later-phase gameplay.

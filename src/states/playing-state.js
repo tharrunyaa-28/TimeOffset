@@ -6,9 +6,11 @@ import {
 import { PhysicsSystem } from "../systems/physics-system.js";
 import { TimeControlledLight } from "../entities/time-controlled-light.js";
 import { TimeDoor } from "../entities/time-door.js";
+import { TimeHazard } from "../entities/time-hazard.js";
 import { TimeMovingObstacle } from "../entities/time-moving-obstacle.js";
 import { TimePlatform } from "../entities/time-platform.js";
 import { TimeSwitch } from "../entities/time-switch.js";
+import { rectanglesOverlap } from "../systems/collision.js";
 import { ManualSwitch, PressureSwitch } from "../entities/interactive-switch.js";
 import {
   ObjectiveTrigger,
@@ -82,6 +84,9 @@ export class PlayingState {
     this.timeObjectsById = new Map();
     this.timeObjects = this.createTimeObjects(timeOffsetSystem);
     this.puzzleSystem = this.createPuzzleSystem(puzzleConfig);
+    this.hazards = this.timeObjects.filter((object) => object instanceof TimeHazard);
+    this.hazardRecoveryTime = 0;
+    this.hazardFailureFeedbackTime = 0;
     this.selectedTimeObject = null;
     this.isAdjustingTimeOffset = false;
     this.triggerSystem = new TriggerSystem();
@@ -325,11 +330,15 @@ export class PlayingState {
       activationDuration: settings.lightActivationDuration,
       deactivationDelay: settings.lightDeactivationDelay,
     });
+    const hazard = new TimeHazard({
+      ...GAME_CONFIG.hazards.testBay,
+      timeOffsetSystem,
+    });
 
-    for (const object of [door, obstacle, timeSwitch, indicator]) {
+    for (const object of [door, obstacle, timeSwitch, indicator, hazard]) {
       this.timeObjectsById.set(object.id, object);
     }
-    return [...platforms, door, obstacle, timeSwitch, indicator];
+    return [...platforms, door, obstacle, timeSwitch, indicator, hazard];
   }
 
   updateTimeObjects() {
@@ -367,6 +376,11 @@ export class PlayingState {
 
   update(deltaTime, context) {
     const input = context.input;
+    this.hazardRecoveryTime = Math.max(0, this.hazardRecoveryTime - deltaTime);
+    this.hazardFailureFeedbackTime = Math.max(
+      0,
+      this.hazardFailureFeedbackTime - deltaTime,
+    );
     let suppressPlayerInput = this.isAdjustingTimeOffset;
     this.manualSwitch.update(deltaTime);
 
@@ -448,6 +462,16 @@ export class PlayingState {
       this.physicsSystem,
       this.colliders,
     );
+    if (this.hazardRecoveryTime === 0) {
+      const collidedHazard = this.hazards.find(
+        (hazard) =>
+          hazard.isDangerous && rectanglesOverlap(this.player, hazard.bounds),
+      );
+      if (collidedHazard) {
+        this.handleHazardContact(collidedHazard);
+        return;
+      }
+    }
     const proximity = this.manualSwitchProximity.update(this.player);
     if (proximity.entered || proximity.exited) {
       this.triggerSystem.emit(this.manualSwitchProximity.id, {
@@ -464,6 +488,43 @@ export class PlayingState {
       platform: this.timeObjectsById.get(this.puzzleConfig.platformId),
       door: this.timeObjectsById.get(this.puzzleConfig.doorId),
     });
+  }
+
+  handleHazardContact(hazard) {
+    this.physicsSystem.respawn(this.player);
+    this.hazardRecoveryTime = GAME_CONFIG.hazards.recoveryDuration;
+    this.hazardFailureFeedbackTime = GAME_CONFIG.hazards.failureFeedbackDuration;
+
+    this.selectedTimeObject = null;
+    this.isAdjustingTimeOffset = false;
+    this.playingScreen.classList.remove("time-control-active");
+    this.timeControlPanel.hide();
+
+    this.manualSwitch.reset();
+    this.pressureSwitch.setActive(false);
+    this.objectiveConditions.manual = false;
+    this.objectiveConditions.pressure = false;
+    this.delayedActivation.cancel();
+    this.objectiveTrigger.reset();
+
+    const platform = this.timeObjectsById.get(this.puzzleConfig.platformId);
+    platform.setMotionPaused(false);
+    platform.setTriggeredActive(false);
+    platform.reset({ duration: 0 });
+    platform.update();
+
+    const indicator = this.timeObjectsById.get("facility-indicator");
+    indicator.setTriggeredActive(false);
+    const door = this.timeObjectsById.get(this.puzzleConfig.doorId);
+    door.setPuzzleLocked(true);
+    door.reset({ duration: 0 });
+    door.update();
+
+    this.puzzleSystem.reset();
+    this.refreshColliders();
+    this.timeControlPanel.announce(
+      `${hazard.displayName} contact. Safe respawn; puzzle objectives reset. Watch the warning window.`,
+    );
   }
 
   getNearestTimeObject() {
@@ -596,6 +657,33 @@ export class PlayingState {
         GAME_CONFIG.canvas.height - 22,
         GAME_CONFIG.colors.green,
         "9px monospace",
+        "center",
+      );
+    }
+    if (this.hazardFailureFeedbackTime > 0) {
+      renderer.drawRectangle(
+        390,
+        GAME_CONFIG.canvas.height - 82,
+        500,
+        58,
+        "rgba(12, 20, 30, 0.94)",
+        GAME_CONFIG.colors.hazard,
+        2,
+      );
+      renderer.drawText(
+        "HAZARD CONTACT / SAFE RESPAWN",
+        GAME_CONFIG.canvas.width / 2,
+        GAME_CONFIG.canvas.height - 57,
+        GAME_CONFIG.colors.hazard,
+        "10px monospace",
+        "center",
+      );
+      renderer.drawText(
+        "PUZZLE CIRCUIT RESET / RECOVERY WINDOW",
+        GAME_CONFIG.canvas.width / 2,
+        GAME_CONFIG.canvas.height - 39,
+        GAME_CONFIG.colors.facilityText,
+        "8px monospace",
         "center",
       );
     }

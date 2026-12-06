@@ -25,6 +25,9 @@ and a dual-condition objective trigger in the test bay.
 Phase 11 adds reusable puzzle-objective validation, a synchronized
 platform-and-door test puzzle, configurable timing tolerance, progress
 feedback, and an exit gate that stays solid until the objectives are complete.
+Phase 12 adds a predictable, independently time-controlled sweeping hazard,
+an amber warning window, collision-based safe respawn, and recovery that resets
+the puzzle circuit without ending the game.
 
 The test bay uses three independently offset vertical platforms, a cycling
 open/closed exit door, a moving solid obstacle, a timed switch, and a cycling
@@ -44,7 +47,13 @@ open window. The door's 1.1-second window repeats with the platform cycle; the
 effective times must match within 0.25 seconds. The exit remains blocked until both puzzle
 objectives are complete. Activating both switches also completes the separate
 test-bay circuit objective. The five playable levels, score, timer, pause, win,
-and lose states have not been implemented.
+and Game Over screen have not been implemented.
+The sweeping time hazard moves on its own timeline and displays an amber
+warning before its red active window. Jump clear or adjust its timing to avoid
+contact. A hit recalls the player to the safe spawn, resets the puzzle switches,
+platform, door offset, indicator, and objective progress, and provides a short
+recovery window. Other facility timelines continue independently; hazard
+contact does not trigger a Game Over screen.
 
 ## Objective and planned mechanics
 
@@ -87,6 +96,8 @@ objective validation is handled separately from Canvas rendering.
   cancel the delayed facility indicator.
 - **Pressure plate** — stand on the marked plate to pause its linked platform;
   step off to resume it only if the manual switch is active.
+- **Sweeping hazard** — avoid its amber warning and red active window. Contact
+  safely recalls the player and resets the test-bay puzzle for another attempt.
 - **Mouse click** — select any visible time-controlled object.
 - **A / Left Arrow**, **D / Right Arrow** — adjust the selected offset by
   0.25 seconds per key press while the object-control panel is active. Player
@@ -140,7 +151,8 @@ Open `http://localhost:8000/`. The project has no dependency-install step.
 - `src/core/` — delta-time animation loop, keyboard/pointer input, responsive
   Canvas renderer and drawing helpers, state transitions, and cached image/audio loading
 - `src/entities/` — the player, interactive manual/pressure switches, and
-  reusable time-controlled platforms, doors, obstacles, switches, and indicators
+  reusable time-controlled platforms, doors, obstacles, hazards, switches, and
+  indicators
 - `src/systems/` — facility collision layout, reusable AABB collision helpers,
   delta-time physics, deterministic trigger dispatch, time-offset timelines,
   and Canvas rendering for the environment and timing demo
@@ -179,3 +191,6 @@ dispatch.
 Phase 11 also requires platform activation, independent pressure/manual pause
 behavior, synchronization tolerance and position checks, recoverable failed
 alignment, objective progress, and locked-exit collision/unlock behavior.
+Phase 12 also requires independent hazard timing and movement, visible warning
+and active states, collision response, safe respawn, puzzle reset, and a
+recovery window that prevents immediate repeat hits.

@@ -114,6 +114,11 @@ export class ManualSwitch extends InteractiveSwitch {
     this.cooldownRemaining = this.cooldown;
     return this.setActive(!this.isActive);
   }
+
+  reset() {
+    this.cooldownRemaining = 0;
+    return this.setActive(false);
+  }
 }
 
 export class PressureSwitch extends InteractiveSwitch {

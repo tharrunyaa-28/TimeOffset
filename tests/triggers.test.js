@@ -239,6 +239,68 @@ test("test-bay synchronization completes both objectives and unlocks the schedul
   assert.ok(messages.some((message) => /synchronization successful.*unlocked/i.test(message)));
 });
 
+test("active hazard contact safely recalls the player and resets the puzzle for recovery", () => {
+  const { state, messages, timeOffsetSystem } = createPlayingState();
+  const hazard = state.hazards[0];
+  const platform = state.timeObjectsById.get("delayed-platform");
+  const door = state.timeObjectsById.get("exit-door");
+  const indicator = state.timeObjectsById.get("facility-indicator");
+  state.player.x = state.manualSwitch.x + state.manualSwitch.width / 2 - state.player.width / 2;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.update(0.01, { input: createInput(["e"]) });
+  assert.equal(platform.isTriggeredActive, true);
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 1);
+  assert.equal(state.delayedActivation.isPending, true);
+
+  timeOffsetSystem.setOffset(
+    hazard.id,
+    hazard.activationDelay - hazard.warningDuration,
+    { duration: 0 },
+  );
+  hazard.update();
+  state.player.x = hazard.x;
+  state.player.y = hazard.y;
+  state.update(0, { input: createInput() });
+  assert.equal(hazard.isWarning, true);
+  assert.equal(state.player.respawnCount, 0);
+
+  state.pressureSwitch.setActive(true);
+  state.triggerSystem.emit(state.pressureSwitch.id, { active: true });
+  assert.equal(state.pressureSwitch.isActive, true);
+  assert.equal(platform.timeline.paused, true);
+  assert.equal(state.objectiveTrigger.isComplete, true);
+
+  timeOffsetSystem.setOffset(hazard.id, hazard.activationDelay, { duration: 0 });
+  hazard.update();
+  state.player.x = hazard.x;
+  state.player.y = hazard.y;
+  state.update(0, { input: createInput() });
+
+  assert.equal(state.player.respawnCount, 1);
+  assert.equal(state.player.x, GAME_CONFIG.player.startX);
+  assert.equal(state.hazardFailureFeedbackTime, GAME_CONFIG.hazards.failureFeedbackDuration);
+  assert.equal(state.hazardRecoveryTime, GAME_CONFIG.hazards.recoveryDuration);
+  assert.equal(state.manualSwitch.isActive, false);
+  assert.equal(state.manualSwitch.cooldownRemaining, 0);
+  assert.equal(state.pressureSwitch.isActive, false);
+  assert.equal(platform.isTriggeredActive, false);
+  assert.equal(platform.timeline.paused, true);
+  assert.equal(platform.timeline.targetOffset, GAME_CONFIG.timeObjects.platformOffsets[1]);
+  assert.equal(state.delayedActivation.isPending, false);
+  assert.equal(indicator.triggeredActive, false);
+  assert.equal(state.objectiveTrigger.isComplete, false);
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 0);
+  assert.equal(door.isPuzzleLocked, true);
+  assert.equal(door.timeline.targetOffset, GAME_CONFIG.timeObjects.doorTimeOffset);
+  assert.equal(state.colliders.some((collider) => collider.id === door.id), true);
+  assert.ok(messages.some((message) => /safe respawn.*puzzle objectives reset/i.test(message)));
+
+  state.player.x = hazard.x;
+  state.player.y = hazard.y;
+  state.update(0.01, { input: createInput() });
+  assert.equal(state.player.respawnCount, 1);
+});
+
 test("turning the manual switch off cancels its pending delayed indicator", () => {
   const { state } = createPlayingState();
   const manual = state.manualSwitch;

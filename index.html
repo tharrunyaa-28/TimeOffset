@@ -68,6 +68,8 @@
               A / D move · W / ↑ / Space jump. Press E at the platform switch
               or stand on the pressure plate. Adjust the platform offset to
               synchronize its upper position with the repeating timed exit door.
+              Avoid the sweeping hazard: amber means warning, red means active;
+              contact recalls you safely and resets the puzzle circuit.
               Click a timed object or press E nearby to adjust its timeline;
               A / ← and D / → change the offset, Space confirms, and R resets it.
             </p>
@@ -139,8 +141,12 @@
             device still provides proximity feedback.
           </p>
           <p class="phase-note">
-            Phase 11 adds a multi-object synchronization puzzle with a 0.25
-            second timing tolerance, objective feedback, and a locked exit.
+            Phase 12 adds a moving, independently timed hazard. Its amber warning
+            precedes the red danger window. On contact, you are safely recalled
+            and the puzzle circuit resets; there is no automatic Game Over.
+            The synchronization puzzle uses a 0.25 second tolerance and a locked exit.
+          </p>
+          <p class="phase-note">
             The manual switch powers the delayed platform and starts a
             cancellable delayed indicator; the pressure plate pauses/resumes
             the platform without overriding its inactive state. Timed objects
@@ -158,7 +164,7 @@
 
       <footer class="footer">
         <span>TIME OFFSET <span class="footer-separator">/</span> G0525</span>
-        <span>PUZZLE <span class="footer-separator">/</span> PHASE 11</span>
+        <span>PUZZLE <span class="footer-separator">/</span> PHASE 12</span>
       </footer>
     </main>
   </body>
