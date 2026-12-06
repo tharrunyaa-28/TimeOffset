@@ -2,10 +2,9 @@
 
 **G0525 — Puzzle**
 
-Time Offset is a desktop-browser puzzle game concept about objects that operate
-on independent timelines. The planned experience will challenge players to
-adjust object timing to coordinate movement and activation across five
-progressively harder levels.
+Time Offset is a desktop-browser puzzle game about objects that operate on
+independent timelines. Adjust their timing to coordinate movement and
+activation across five progressively harder levels.
 
 ## Current implementation
 
@@ -85,10 +84,22 @@ respawns the player and resets the level's puzzle timing for another attempt.
 The level has a short introduction, progress-sensitive hints, and its own
 completion and replay flow; Time Basics and test-bay Free Play remain separate.
 
-## Objective and planned mechanics
+Phase 16 adds three distinct challenge levels. **Chronological Sequence Vault**
+(Level 3) has three independently timed bridges, three numbered switches with
+delayed reactions, and an ordered activation objective before the bridges can
+be synchronized with the exit. **Temporal Hazard Foundry** (Level 4) has two
+separate timed routes, relay and exit doors, and independently timed floor and
+vertical hazards; each route must be synchronized separately. **Master
+Chronology Core** (Level 5) combines three ordered switches, delayed bridge
+activation, a relay-door objective, a final all-stream synchronization, and
+two independent hazards. Each level has its own layout, palette, timing
+configuration, objective sequence, restart behavior, and completion screen.
+All five levels and Free Play can be opened from the title screen.
 
-The planned objective is to solve single-screen puzzles by changing when
-time-controlled objects move or activate. The engine tracks each object's
+## Objective and time mechanic
+
+Solve single-screen puzzles by changing when time-controlled objects move or
+activate. The engine tracks each object's
 base timeline, offset, speed, pause state, and effective local simulation time.
 Its model is:
 
@@ -118,6 +129,12 @@ status from the playing state.
 
 - **Start Level 1** — opens the guided Time Basics tutorial.
 - **Start Level 2 / Synchronization** — opens the two-platform challenge.
+- **Start Level 3 / Three Time Streams** — activate three switches in order,
+  then align the bridges with the exit.
+- **Start Level 4 / Temporal Hazards** — synchronize both routes while avoiding
+  independent hazards.
+- **Start Level 5 / Master of Time** — complete the ordered sequence, relay,
+  and final synchronization objectives.
 - **Free Play / Test Bay** — opens the existing synchronization test bay.
 - **Instructions** — opens the concept and phase-scope panel.
 - **Back to Title** — returns from the instructions panel or training area.
@@ -135,9 +152,13 @@ status from the playing state.
 - **Pause / Resume** — freeze or resume simulation with the HUD button.
 - **Restart** — reset the player, puzzle objects, objectives, elapsed timer,
   and score with the HUD button.
-- **Level completion** — reach the marked exit after synchronizing the platform
-  and timed door; in Level 2, complete both synchronization conditions. Choose
-  Replay Level or Back to Title.
+- **Level completion** — reach the marked exit after completing all objectives
+  for the active level. Choose Replay Level or Back to Title.
+- **Level-specific switches** — press E near a switch; numbered switches in
+  Levels 3 and 5 must be activated in the displayed order.
+- **Hazards** — Level 4 and Level 5 hazards have independent warning and active
+  windows. Avoid contact; a hit safely respawns the player and resets the
+  current puzzle.
 - **Mouse click** — select any visible time-controlled object.
 - **A / Left Arrow**, **D / Right Arrow** — adjust the selected offset by
   0.25 seconds per key press while the object-control panel is active. Player
@@ -200,13 +221,17 @@ Open `http://localhost:8000/`. The project has no dependency-install step.
   training-lane renderer
 - `src/systems/synchronization-environment.js` — the dual-platform Level 2
   arena renderer
+- `src/systems/advanced-level-environment.js` — configuration-driven renderer
+  for the distinct Level 3–5 arenas
+- `src/systems/switch-sequence.js` — reusable ordered-switch validation for
+  multi-step puzzles
 - `src/systems/trigger-system.js` — reusable event connections, proximity,
   timed activation, and multi-condition objective triggers
 - `src/systems/puzzle-system.js` — reusable puzzle objectives, tolerance
   comparisons, synchronization checks, and aggregate progress
 - `src/utils/time-patterns.js` — repeatable movement and activation cycles
-- `src/states/` — title and reusable playing-state logic for Time Basics and
-  Synchronization, plus test-bay free play
+- `src/states/` — title and reusable playing-state logic for all five levels,
+  plus test-bay free play
 - `src/ui/time-control-panel.js`, `src/ui/puzzle-status.js`, `src/ui/game-hud.js` —
   accessible live offset/time-state display, Canvas puzzle feedback, and DOM
   gameplay HUD
@@ -251,3 +276,10 @@ Phase 15 also requires independent control of both platforms, the two distinct
 synchronization conditions, timed-door windows, predictable hazard warnings
 and recovery, locked-exit gating until both objectives complete, Level 2
 completion/restart, and continued Level 1 and Free Play behavior.
+Phase 16 automated tests cover the ordered switch sequence, delayed platform
+activation, dependent puzzle objectives, all-stream synchronization, the two
+independent Level 4 routes and hazards, Level 5's staged relay/final-gate
+unlock, restart behavior, and completion conditions. Browser smoke checks
+confirm that all five levels launch and that restart, pause/resume, title
+navigation, and Free Play remain available. These checks do not constitute a
+hands-on manual traversal of every level.

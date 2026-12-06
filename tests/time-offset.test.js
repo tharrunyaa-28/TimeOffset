@@ -290,6 +290,7 @@ test("Game starts the shared time clock only while playing and exposes it to sta
       synchronizationObjectUpdates += 1;
     },
   };
+  game.levelStates.set("synchronization", game.synchronizationState);
   game.stateManager.currentName = "synchronization";
   game.update(0.25);
   assert.equal(synchronizationClock.globalTime, 0.25);

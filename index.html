@@ -34,12 +34,46 @@
           <p class="edition">G0525 <span>—</span> FIVE LEVELS. MANY TIMELINES.</p>
 
           <div class="menu-actions">
-            <button class="button button-primary" id="start-button" type="button">
+            <button
+              class="button button-primary"
+              id="start-button"
+              type="button"
+              data-level-start="time-basics"
+            >
               <span aria-hidden="true">▶</span>
               START LEVEL 1 / TIME BASICS
             </button>
-            <button class="button button-secondary" id="level-2-button" type="button">
+            <button
+              class="button button-secondary"
+              id="level-2-button"
+              type="button"
+              data-level-start="synchronization"
+            >
               START LEVEL 2 / SYNCHRONIZATION
+            </button>
+            <button
+              class="button button-secondary"
+              id="level-3-button"
+              type="button"
+              data-level-start="sequence-vault"
+            >
+              START LEVEL 3 / THREE TIME STREAMS
+            </button>
+            <button
+              class="button button-secondary"
+              id="level-4-button"
+              type="button"
+              data-level-start="hazard-foundry"
+            >
+              START LEVEL 4 / TEMPORAL HAZARDS
+            </button>
+            <button
+              class="button button-secondary"
+              id="level-5-button"
+              type="button"
+              data-level-start="master-of-time"
+            >
+              START LEVEL 5 / MASTER OF TIME
             </button>
             <button class="button button-secondary" id="free-play-button" type="button">
               FREE PLAY / TEST BAY
@@ -75,7 +109,9 @@
               in Free Play or to power Platform A in Synchronization. In Time
               Basics, follow the guided objectives to synchronize the moving
               platform and timed exit door. In Level 2, align two platforms with
-              the timed exit and avoid the warning sweeper.
+              the timed exit and avoid the warning sweeper. Levels 3 and 5
+              require numbered switches in order; Level 4 has two independently
+              timed routes and separate hazard warning windows.
               Click a timed object or press E nearby to adjust its timeline;
               A / ← and D / → change the offset, Space confirms, and R resets it.
             </p>
@@ -156,8 +192,8 @@
             In Time Offset, objects follow their own timelines. Changing an object's
             time offset makes its movement or activation happen earlier or later
             relative to the shared game clock. Start Level 1 for a guided tutorial,
-            Level 2 for the synchronization challenge, or use Free Play to explore
-            the test bay.
+            choose any of the five levels for a distinct puzzle, or use Free Play
+            to explore the test bay.
           </p>
           <p>
             Time Basics guides movement, jumping, platform selection, advancing
@@ -172,6 +208,12 @@
             Power Platform A with E, click either platform to edit its offset,
             then avoid the center-lane sweeper's amber warning and red danger
             window while completing both synchronization conditions.
+          </p>
+          <p>
+            Level 3 uses three switches in order to power three delayed bridges.
+            Level 4 has two independently moving hazards and two separate timed
+            routes. Level 5 combines three ordered switch reactions, relay and
+            exit synchronization, and a final pair of warning hazards.
           </p>
           <p class="phase-note">
             Free Play includes a moving, independently timed hazard with an amber warning before
@@ -277,7 +319,7 @@
 
       <footer class="footer">
         <span>TIME OFFSET <span class="footer-separator">/</span> G0525</span>
-        <span>PUZZLE <span class="footer-separator">/</span> PHASE 15</span>
+        <span>PUZZLE <span class="footer-separator">/</span> PHASE 16</span>
       </footer>
     </main>
   </body>

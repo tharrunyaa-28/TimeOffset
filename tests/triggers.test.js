@@ -107,7 +107,7 @@ function createTimeBasicsState() {
   };
 }
 
-function createSynchronizationState() {
+function createLevelState(levelConfig) {
   const messages = [];
   const timeOffsetSystem = new TimeOffsetSystem();
   const panel = {
@@ -132,7 +132,7 @@ function createSynchronizationState() {
     player: new Player(),
     timeOffsetSystem,
     timeControlPanel: panel,
-    levelConfig: GAME_CONFIG.levels.synchronization,
+    levelConfig,
     tutorialPanel: { hidden: true },
     tutorialStepLabel: { textContent: "" },
     tutorialMessage: { textContent: "" },
@@ -147,6 +147,17 @@ function createSynchronizationState() {
     levelCompleteScreen,
     levelCompleteCopy,
   };
+}
+
+function createSynchronizationState() {
+  return createLevelState(GAME_CONFIG.levels.synchronization);
+}
+
+function pressLevelSwitch(state, manualSwitch) {
+  state.player.x =
+    manualSwitch.x + manualSwitch.width / 2 - state.player.width / 2;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.update(0.01, { input: createInput(["e"]) });
 }
 
 test("manual switch toggles once and enforces its cooldown", () => {
@@ -577,6 +588,144 @@ test("Level 2 hazard warning is avoidable and contact resets both sync objective
   assert.equal(platformB.isTriggeredActive, true);
   assert.equal(door.isPuzzleLocked, true);
   assert.equal(timeOffsetSystem.getObject(hazard.id).timeOffset, -0.5);
+});
+
+test("Level 3 requires the ordered switches and synchronizes all three bridges", () => {
+  const { state, timeOffsetSystem, levelCompleteCopy } = createLevelState(
+    GAME_CONFIG.levels.sequenceVault,
+  );
+  const platforms = GAME_CONFIG.levels.sequenceVault.platforms.map(
+    ({ id }) => state.timeObjectsById.get(id),
+  );
+  const switches = state.manualSwitches;
+  state.enter();
+
+  pressLevelSwitch(state, switches[1]);
+  assert.equal(state.switchSequence.currentStep, 0);
+  assert.equal(switches[1].isActive, false);
+
+  pressLevelSwitch(state, switches[0]);
+  assert.equal(state.switchSequence.currentStep, 1);
+  assert.equal(platforms[0].isTriggeredActive, false);
+  state.update(0.5, { input: createInput() });
+  assert.equal(platforms[0].isTriggeredActive, true);
+
+  pressLevelSwitch(state, switches[1]);
+  state.update(0.7, { input: createInput() });
+  pressLevelSwitch(state, switches[2]);
+  state.update(0.9, { input: createInput() });
+  assert.equal(state.switchSequence.isComplete, true);
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 1);
+  assert.equal(state.timeObjectsById.get("sequence-exit").isPuzzleLocked, true);
+  assert.ok(platforms.every(({ isTriggeredActive }) => isTriggeredActive));
+
+  for (const platform of platforms) {
+    timeOffsetSystem.setOffset(platform.id, 0, { duration: 0 });
+    platform.update();
+  }
+  timeOffsetSystem.update(2.4);
+  state.updateTimeObjects();
+  state.update(0, { input: createInput() });
+  assert.equal(state.puzzleSystem.getStatus().isComplete, true);
+  assert.equal(state.timeObjectsById.get("sequence-exit").isPuzzleLocked, false);
+
+  state.player.x = GAME_CONFIG.levels.sequenceVault.exitTrigger.x;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.update(0, { input: createInput() });
+  assert.equal(state.isLevelComplete, true);
+  assert.equal(levelCompleteCopy.title.textContent, "THREE STREAMS ALIGNED");
+});
+
+test("Level 4 independently validates both timed routes and resets hazards", () => {
+  const { state, timeOffsetSystem } = createLevelState(
+    GAME_CONFIG.levels.hazardFoundry,
+  );
+  const platformA = state.timeObjectsById.get("foundry-platform-a");
+  const platformB = state.timeObjectsById.get("foundry-platform-b");
+  const relayDoor = state.timeObjectsById.get("foundry-relay-door");
+  const exitDoor = state.timeObjectsById.get("foundry-exit");
+  state.enter();
+
+  assert.equal(state.hazards.length, 2);
+  assert.notEqual(state.hazards[0].id, state.hazards[1].id);
+  pressLevelSwitch(state, state.manualSwitches[0]);
+  pressLevelSwitch(state, state.manualSwitches[1]);
+  assert.equal(platformA.isTriggeredActive, true);
+  assert.equal(platformB.isTriggeredActive, true);
+  state.player.x = GAME_CONFIG.player.startX;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.player.velocityX = 0;
+  state.player.velocityY = 0;
+  state.player.isGrounded = true;
+
+  timeOffsetSystem.setOffset(platformA.id, 0, { duration: 0 });
+  timeOffsetSystem.setOffset(platformB.id, 0, { duration: 0 });
+  platformA.update();
+  platformB.update();
+  assert.equal(platformB.timeline.timeOffset, 0);
+  assert.equal(platformB.timeline.paused, false);
+  timeOffsetSystem.update(2.4);
+  state.updateTimeObjects();
+  state.update(0, { input: createInput() });
+  assert.equal(platformB.y, 440);
+  assert.equal(exitDoor.isScheduledOpen, true);
+  assert.equal(state.isPuzzleSynchronizationValid(), true);
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 1);
+  assert.equal(exitDoor.isPuzzleLocked, true);
+
+  timeOffsetSystem.update(0.8);
+  state.updateTimeObjects();
+  state.update(0, { input: createInput() });
+  assert.equal(platformA.y, 428);
+  assert.equal(relayDoor.isScheduledOpen, true);
+  assert.equal(state.puzzleSystem.getStatus().isComplete, true);
+  assert.equal(exitDoor.isPuzzleLocked, false);
+
+  state.restartLevel();
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 0);
+  assert.equal(platformA.isTriggeredActive, false);
+  assert.equal(platformB.isTriggeredActive, false);
+  assert.equal(exitDoor.isPuzzleLocked, true);
+  assert.equal(timeOffsetSystem.globalTime, 0);
+});
+
+test("Level 5 gates final synchronization behind the ordered multi-step sequence", () => {
+  const { state, timeOffsetSystem, levelCompleteCopy } = createLevelState(
+    GAME_CONFIG.levels.masterOfTime,
+  );
+  const platforms = GAME_CONFIG.levels.masterOfTime.platforms.map(
+    ({ id }) => state.timeObjectsById.get(id),
+  );
+  state.enter();
+
+  pressLevelSwitch(state, state.manualSwitches[1]);
+  assert.equal(state.switchSequence.currentStep, 0);
+  pressLevelSwitch(state, state.manualSwitches[0]);
+  state.update(0.5, { input: createInput() });
+  pressLevelSwitch(state, state.manualSwitches[1]);
+  state.update(0.8, { input: createInput() });
+  pressLevelSwitch(state, state.manualSwitches[2]);
+  state.update(1.1, { input: createInput() });
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 1);
+
+  for (const platform of platforms) {
+    timeOffsetSystem.setOffset(platform.id, 0, { duration: 0 });
+    platform.update();
+  }
+  timeOffsetSystem.update(2.4);
+  state.updateTimeObjects();
+  state.update(0, { input: createInput() });
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 2);
+  assert.equal(state.timeObjectsById.get("master-final-exit").isPuzzleLocked, true);
+  state.update(0, { input: createInput() });
+  assert.equal(state.puzzleSystem.getStatus().isComplete, true);
+  assert.equal(state.timeObjectsById.get("master-final-exit").isPuzzleLocked, false);
+
+  state.player.x = GAME_CONFIG.levels.masterOfTime.exitTrigger.x;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.update(0, { input: createInput() });
+  assert.equal(state.isLevelComplete, true);
+  assert.equal(levelCompleteCopy.title.textContent, "MASTER OF TIME");
 });
 
 test("active hazard contact safely recalls the player and resets the puzzle for recovery", () => {

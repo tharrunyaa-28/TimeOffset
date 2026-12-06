@@ -18,6 +18,7 @@ import {
   TimedActivationTrigger,
   TriggerSystem,
 } from "../systems/trigger-system.js";
+import { SwitchSequence } from "../systems/switch-sequence.js";
 import {
   areObjectsSynchronized,
   isWithinTolerance,
@@ -128,14 +129,25 @@ export class PlayingState {
     this.levelCompleteCopy = levelCompleteCopy;
     this.puzzleConfig = puzzleConfig ?? levelConfig?.puzzle ?? GAME_CONFIG.puzzles.testBay;
     triggerConfig ??= levelConfig
-      ? {
-          manualSwitch: levelConfig.manualSwitch,
-          objective: {
-            id: `${levelConfig.id}-switch-objective`,
-            conditions: ["manual"],
-          },
-        }
+      ? levelConfig.manualSwitches
+        ? {
+            manualSwitches: levelConfig.manualSwitches,
+            objective: {
+              id: `${levelConfig.id}-switch-sequence-objective`,
+              conditions: ["switch-sequence"],
+            },
+          }
+        : {
+            manualSwitch: levelConfig.manualSwitch,
+            objective: {
+              id: `${levelConfig.id}-switch-objective`,
+              conditions: ["manual"],
+            },
+          }
       : GAME_CONFIG.triggerConfigs.testBay;
+    this.switchSequence = levelConfig?.switchSequence
+      ? new SwitchSequence(levelConfig.switchSequence)
+      : null;
     this.physicsSystem = new PhysicsSystem();
     this.timeObjectsById = new Map();
     this.timeObjects = this.createTimeObjects(timeOffsetSystem);
@@ -153,27 +165,67 @@ export class PlayingState {
     this.tutorialSwitchWasTurnedOff = false;
     this.tutorialPlatformObservationY = null;
     this.isTutorialSwitchNearby = false;
+    this.switchProximityStates = new Map();
     this.selectedTimeObject = null;
     this.isAdjustingTimeOffset = false;
     this.triggerSystem = new TriggerSystem();
-    this.manualSwitch = new ManualSwitch(triggerConfig.manualSwitch);
+    const manualSwitchConfigs =
+      triggerConfig.manualSwitches ?? [triggerConfig.manualSwitch];
+    if (
+      !Array.isArray(manualSwitchConfigs) ||
+      manualSwitchConfigs.length === 0 ||
+      manualSwitchConfigs.some((switchConfig) => !switchConfig)
+    ) {
+      throw new TypeError("Playing states require at least one configured manual switch.");
+    }
+    this.manualSwitchConfigs = manualSwitchConfigs;
+    this.manualSwitches = manualSwitchConfigs.map(
+      (switchConfig) => new ManualSwitch(switchConfig),
+    );
+    this.manualSwitch = this.manualSwitches[0];
+    this.manualSwitchesById = new Map(
+      this.manualSwitches.map((manualSwitch) => [manualSwitch.id, manualSwitch]),
+    );
+    if (
+      this.manualSwitchesById.size !== this.manualSwitches.length ||
+      this.switchSequence?.switchIds.some(
+        (switchId) => !this.manualSwitchesById.has(switchId),
+      )
+    ) {
+      throw new TypeError("Level switch configurations must have unique IDs and complete sequences.");
+    }
+    this.manualSwitchProximities = this.manualSwitches.map((manualSwitch) => {
+      const switchConfig = manualSwitchConfigs.find(({ id }) => id === manualSwitch.id);
+      const proximity = new ProximityTrigger({
+        id: `${manualSwitch.id}-proximity`,
+        x: manualSwitch.x + manualSwitch.width / 2,
+        y: manualSwitch.y + manualSwitch.height / 2,
+        range:
+          triggerConfig.proximityRange ??
+          switchConfig.proximityRange ??
+          manualSwitch.interactionRange,
+      });
+      this.switchProximityStates.set(manualSwitch.id, false);
+      return proximity;
+    });
+    this.manualSwitchProximity = this.manualSwitchProximities[0];
     this.pressureSwitch = triggerConfig.pressureSwitch
       ? new PressureSwitch(triggerConfig.pressureSwitch)
       : null;
-    this.manualSwitchProximity = new ProximityTrigger({
-      id: `${this.manualSwitch.id}-proximity`,
-      x: this.manualSwitch.x + this.manualSwitch.width / 2,
-      y: this.manualSwitch.y + this.manualSwitch.height / 2,
-      range: triggerConfig.proximityRange ?? this.manualSwitch.interactionRange,
-    });
     this.objectiveTrigger = new ObjectiveTrigger(triggerConfig.objective);
     this.objectiveConditions = Object.fromEntries(
       this.objectiveTrigger.conditions.map((condition) => [condition, false]),
     );
-    if (levelConfig?.initialSwitchActive) {
-      this.manualSwitch.setActive(true);
-    }
+    this.manualSwitches.forEach((manualSwitch, index) => {
+      if (
+        manualSwitchConfigs[index].startActive ||
+        (index === 0 && levelConfig?.initialSwitchActive)
+      ) {
+        manualSwitch.setActive(true);
+      }
+    });
     this.delayedActivation = null;
+    this.delayedSwitchActivations = [];
     this.connectTriggers(triggerConfig);
 
     if (this.levelConfig) {
@@ -194,6 +246,11 @@ export class PlayingState {
   }
 
   connectTriggers(triggerConfig) {
+    if (triggerConfig.manualSwitches) {
+      this.connectConfiguredSwitches(triggerConfig.manualSwitches);
+      return;
+    }
+
     const manualTarget = this.timeObjectsById.get(triggerConfig.manualSwitch.targetObjectId);
     if (this.levelConfig) {
       if (typeof manualTarget?.setTriggeredActive !== "function") {
@@ -282,6 +339,77 @@ export class PlayingState {
     });
   }
 
+  connectConfiguredSwitches(switchConfigs) {
+    for (const switchConfig of switchConfigs) {
+      const manualSwitch = this.manualSwitchesById.get(switchConfig.id);
+      const target = this.timeObjectsById.get(switchConfig.targetObjectId);
+      if (
+        !manualSwitch ||
+        (typeof target?.setTriggeredActive !== "function" &&
+          typeof target?.setTriggeredOpen !== "function")
+      ) {
+        throw new TypeError(
+          `Configured switch "${switchConfig.id}" must target an activatable time object.`,
+        );
+      }
+
+      const activateTarget = (isActive) => {
+        if (typeof target.setTriggeredActive === "function") {
+          target.setTriggeredActive(isActive);
+        } else {
+          target.setTriggeredOpen(isActive);
+        }
+        this.refreshColliders();
+      };
+      let delayedActivation = null;
+      if (switchConfig.delay > 0) {
+        delayedActivation = new TimedActivationTrigger({
+          id: `${switchConfig.id}-delayed-reaction`,
+          delay: switchConfig.delay,
+          onActivate: () => {
+            activateTarget(true);
+            this.timeControlPanel.announce(
+              `${manualSwitch.displayName} reaction complete. ${target.displayName} is active.`,
+            );
+          },
+        });
+        this.delayedSwitchActivations.push(delayedActivation);
+      }
+
+      this.triggerSystem.connect(manualSwitch.id, ({ active }) => {
+        if (!active) {
+          delayedActivation?.cancel();
+          activateTarget(false);
+          return;
+        }
+        if (delayedActivation) {
+          delayedActivation.schedule();
+          this.timeControlPanel.announce(
+            `${manualSwitch.displayName} engaged. A delayed reaction is in progress.`,
+          );
+        } else {
+          activateTarget(true);
+        }
+      });
+
+      const proximity = this.manualSwitchProximities.find(
+        ({ id }) => id === `${manualSwitch.id}-proximity`,
+      );
+      this.triggerSystem.connect(proximity.id, ({ active }) => {
+        if (active) {
+          const expectedSwitchId = this.switchSequence?.expectedSwitchId;
+          const sequenceHint =
+            expectedSwitchId && expectedSwitchId !== manualSwitch.id
+              ? ` Follow the sequence; next activate ${this.manualSwitchesById.get(expectedSwitchId).displayName}.`
+              : "";
+          this.timeControlPanel.announce(
+            `${manualSwitch.displayName} in range. Press E to activate.${sequenceHint}`,
+          );
+        }
+      });
+    }
+  }
+
   createPuzzleSystem(puzzleConfig = this.puzzleConfig) {
     const platform = this.timeObjectsById.get(puzzleConfig.platformId);
     const door = this.timeObjectsById.get(puzzleConfig.doorId);
@@ -304,13 +432,41 @@ export class PlayingState {
       "secondary-platform-synchronized": () =>
         this.isSecondaryPlatformSynchronized(),
     };
-    const objectives = puzzleConfig.objectives.map(({ id, name, condition }) => {
-      const validate = conditions[condition];
-      if (typeof validate !== "function") {
-        throw new TypeError(`Unsupported puzzle objective condition "${condition}".`);
+    const configuredDefinitions = new Map();
+    const configuredValidators = {
+      "switch-sequence": () => this.switchSequence?.isComplete === true,
+      "objects-synchronized": (definition) =>
+        this.areConfiguredObjectsSynchronized(definition),
+    };
+    for (const definition of puzzleConfig.conditionDefinitions ?? []) {
+      if (
+        !definition ||
+        typeof definition.id !== "string" ||
+        definition.id.trim().length === 0 ||
+        configuredDefinitions.has(definition.id) ||
+        Object.hasOwn(conditions, definition.id)
+      ) {
+        throw new TypeError("Configured puzzle conditions require unique non-empty IDs.");
       }
-      return { id, name, validate };
-    });
+      const validate = configuredValidators[definition.type];
+      if (typeof validate !== "function") {
+        throw new TypeError(
+          `Unsupported configured puzzle condition type "${definition.type}".`,
+        );
+      }
+      configuredDefinitions.set(definition.id, definition);
+      conditions[definition.id] = () => validate(definition);
+    }
+
+    const objectives = puzzleConfig.objectives.map(
+      ({ id, name, condition, dependsOn }) => {
+        const validate = conditions[condition];
+        if (typeof validate !== "function") {
+          throw new TypeError(`Unsupported puzzle objective condition "${condition}".`);
+        }
+        return { id, name, validate, dependsOn };
+      },
+    );
 
     door.setPuzzleLocked(true);
     return new PuzzleSystem({
@@ -343,6 +499,49 @@ export class PlayingState {
         }
       },
     });
+  }
+
+  areConfiguredObjectsSynchronized(definition) {
+    if (
+      !Array.isArray(definition.objectIds) ||
+      definition.objectIds.length < 2 ||
+      definition.objectIds.some((id) => !this.timeObjectsById.has(id))
+    ) {
+      throw new TypeError(
+        `Puzzle condition "${definition.id}" must reference at least two registered time objects.`,
+      );
+    }
+    const objects = definition.objectIds.map((id) => this.timeObjectsById.get(id));
+    if (
+      definition.requireActive &&
+      objects.some(
+        (object) =>
+          typeof object.isTriggeredActive === "boolean" &&
+          !object.isTriggeredActive,
+      )
+    ) {
+      return false;
+    }
+    for (const position of definition.positions ?? []) {
+      const object = this.timeObjectsById.get(position.id);
+      if (
+        !(object instanceof TimePlatform) ||
+        !isWithinTolerance(object.y, position.y, position.tolerance)
+      ) {
+        return false;
+      }
+    }
+    for (const doorId of definition.scheduledDoorIds ?? []) {
+      const scheduledDoor = this.timeObjectsById.get(doorId);
+      if (!(scheduledDoor instanceof TimeDoor) || !scheduledDoor.isScheduledOpen) {
+        return false;
+      }
+    }
+    return areObjectsSynchronized(
+      objects,
+      definition.toleranceSeconds ??
+        this.puzzleConfig.synchronizationToleranceSeconds,
+    );
   }
 
   isPuzzleSynchronizationValid() {
@@ -403,27 +602,61 @@ export class PlayingState {
         const platform = new TimePlatform({
           ...platformConfig,
           timeOffsetSystem,
-          movementDuration: this.puzzleConfig.platformMovementDuration,
-          waitingDuration: this.puzzleConfig.platformWaitingDuration,
+          movementDuration:
+            platformConfig.movementDuration ??
+            this.puzzleConfig.platformMovementDuration,
+          waitingDuration:
+            platformConfig.waitingDuration ??
+            this.puzzleConfig.platformWaitingDuration,
         });
         this.timeObjectsById.set(platform.id, platform);
         return platform;
       });
-      const door = new TimeDoor({
-        ...this.levelConfig.door,
-        timeOffsetSystem,
-        activationDelay: this.puzzleConfig.doorActivationDelay,
-        activationDuration: this.puzzleConfig.doorActivationDuration,
-        deactivationDelay: this.puzzleConfig.doorDeactivationDelay,
-        puzzleLocked: true,
+      const doorConfigs =
+        this.levelConfig.doors ??
+        (this.levelConfig.door ? [this.levelConfig.door] : []);
+      const doors = doorConfigs.map((doorConfig) => {
+        const door = new TimeDoor({
+          ...doorConfig,
+          timeOffsetSystem,
+          activationDelay:
+            doorConfig.activationDelay ??
+            this.puzzleConfig.doorActivationDelay,
+          activationDuration:
+            doorConfig.activationDuration ??
+            this.puzzleConfig.doorActivationDuration,
+          deactivationDelay:
+            doorConfig.deactivationDelay ??
+            this.puzzleConfig.doorDeactivationDelay,
+          puzzleLocked:
+            doorConfig.id === this.puzzleConfig.doorId ||
+            doorConfig.puzzleLocked === true,
+        });
+        this.timeObjectsById.set(door.id, door);
+        return door;
       });
-      const hazards = this.levelConfig.hazards.map((hazardConfig) => {
+      const hazards = (this.levelConfig.hazards ?? []).map((hazardConfig) => {
         const hazard = new TimeHazard({ ...hazardConfig, timeOffsetSystem });
         this.timeObjectsById.set(hazard.id, hazard);
         return hazard;
       });
-      this.timeObjectsById.set(door.id, door);
-      return [...platforms, door, ...hazards];
+      const obstacles = (this.levelConfig.obstacles ?? []).map((obstacleConfig) => {
+        const obstacle = new TimeMovingObstacle({
+          ...obstacleConfig,
+          timeOffsetSystem,
+        });
+        this.timeObjectsById.set(obstacle.id, obstacle);
+        return obstacle;
+      });
+      const lights = (this.levelConfig.lights ?? []).map((lightConfig) => {
+        const light = new TimeControlledLight({
+          ...lightConfig,
+          timeOffsetSystem,
+        });
+        this.timeObjectsById.set(light.id, light);
+        return light;
+      });
+      return [...platforms, ...doors, ...obstacles, ...hazards, ...lights];
     }
     if (this.levelConfig) {
       const { platform: platformConfig, door: doorConfig } = this.levelConfig;
@@ -617,7 +850,9 @@ export class PlayingState {
       this.hazardFailureFeedbackTime - deltaTime,
     );
     let suppressPlayerInput = this.isAdjustingTimeOffset;
-    this.manualSwitch.update(deltaTime);
+    for (const manualSwitch of this.manualSwitches) {
+      manualSwitch.update(deltaTime);
+    }
     const wasGrounded = this.player.isGrounded;
     const jumpPressed = wasAnyKeyPressed(input, GAME_CONFIG.controls.jump);
 
@@ -642,25 +877,28 @@ export class PlayingState {
       const objectDistance = nearestObject
         ? getDistanceToObject(nearestObject, playerCenterX, playerCenterY)
         : Number.POSITIVE_INFINITY;
-      const switchDistance = getDistanceToObject(
-        this.manualSwitch,
+      const nearestManualSwitch = this.getNearestManualSwitch(
         playerCenterX,
         playerCenterY,
       );
+      const switchDistance = nearestManualSwitch
+        ? getDistanceToObject(
+            nearestManualSwitch,
+            playerCenterX,
+            playerCenterY,
+          )
+        : Number.POSITIVE_INFINITY;
       if (
         !this.isAdjustingTimeOffset &&
-        switchDistance <= this.manualSwitch.interactionRange &&
+        nearestManualSwitch &&
+        switchDistance <= nearestManualSwitch.interactionRange &&
         (this.levelConfig || (switchDistance < objectDistance && switchDistance < deviceDistance))
       ) {
         suppressPlayerInput = true;
         if (this.isGuidedTutorial && this.tutorialStep < 6) {
           this.timeControlPanel.announce("Finish the platform timing lesson before operating the switch.");
-        } else if (this.manualSwitch.interact()) {
-          this.triggerSystem.emit(this.manualSwitch.id, {
-            active: this.manualSwitch.isActive,
-          });
         } else {
-          this.timeControlPanel.announce("Manual switch is cooling down. Try again shortly.");
+          this.activateManualSwitch(nearestManualSwitch);
         }
       } else if (
         nearestObject &&
@@ -711,19 +949,27 @@ export class PlayingState {
         return;
       }
     }
-    const proximity = this.manualSwitchProximity.update(this.player);
-    this.isTutorialSwitchNearby = proximity.isInside;
-    if (proximity.entered || proximity.exited) {
-      this.triggerSystem.emit(this.manualSwitchProximity.id, {
-        active: proximity.isInside,
-      });
+    for (let index = 0; index < this.manualSwitches.length; index += 1) {
+      const manualSwitch = this.manualSwitches[index];
+      const proximityTrigger = this.manualSwitchProximities[index];
+      const proximity = proximityTrigger.update(this.player);
+      this.switchProximityStates.set(manualSwitch.id, proximity.isInside);
+      if (proximity.entered || proximity.exited) {
+        this.triggerSystem.emit(proximityTrigger.id, {
+          active: proximity.isInside,
+        });
+      }
     }
+    this.isTutorialSwitchNearby = [...this.switchProximityStates.values()].some(Boolean);
     if (this.pressureSwitch?.update(this.player)) {
       this.triggerSystem.emit(this.pressureSwitch.id, {
         active: this.pressureSwitch.isActive,
       });
     }
     this.delayedActivation?.update(deltaTime);
+    for (const activation of this.delayedSwitchActivations) {
+      activation.update(deltaTime);
+    }
     this.puzzleSystem.update({
       platform: this.timeObjectsById.get(this.puzzleConfig.platformId),
       door: this.timeObjectsById.get(this.puzzleConfig.doorId),
@@ -752,12 +998,14 @@ export class PlayingState {
     this.playingScreen.classList.remove("time-control-active");
     this.timeControlPanel.hide();
 
-    this.manualSwitch.reset();
-    this.manualSwitchProximity.isInside = false;
+    this.resetManualSwitches();
     this.pressureSwitch?.setActive(false);
     this.objectiveConditions.manual = false;
     this.objectiveConditions.pressure = false;
     this.delayedActivation?.cancel();
+    for (const activation of this.delayedSwitchActivations) {
+      activation.cancel();
+    }
     this.objectiveTrigger.reset();
 
     if (this.levelConfig) {
@@ -773,9 +1021,6 @@ export class PlayingState {
         }
         object.reset({ duration: 0 });
         object.update();
-      }
-      if (this.levelConfig.initialSwitchActive) {
-        this.manualSwitch.setActive(true);
       }
     } else {
       const platform = this.timeObjectsById.get(this.puzzleConfig.platformId);
@@ -798,6 +1043,23 @@ export class PlayingState {
     this.timeControlPanel.announce(
       `${hazard.displayName} contact. Safe respawn; puzzle objectives reset. Watch the warning window.`,
     );
+  }
+
+  resetManualSwitches() {
+    this.manualSwitches.forEach((manualSwitch, index) => {
+      manualSwitch.reset();
+      const switchConfig = this.manualSwitchConfigs[index];
+      if (
+        switchConfig.startActive ||
+        (index === 0 && this.levelConfig?.initialSwitchActive)
+      ) {
+        manualSwitch.setActive(true);
+      }
+      this.switchProximityStates.set(manualSwitch.id, false);
+      this.manualSwitchProximities[index].isInside = false;
+    });
+    this.isTutorialSwitchNearby = false;
+    this.switchSequence?.reset();
   }
 
   restartLevel() {
@@ -826,13 +1088,12 @@ export class PlayingState {
       this.playingScreen.focus({ preventScroll: true });
     }
 
-    this.manualSwitch.reset();
-    if (this.levelConfig?.initialSwitchActive) {
-      this.manualSwitch.setActive(true);
-    }
+    this.resetManualSwitches();
     this.pressureSwitch?.setActive(false);
-    this.manualSwitchProximity.isInside = false;
     this.delayedActivation?.cancel();
+    for (const activation of this.delayedSwitchActivations) {
+      activation.cancel();
+    }
     for (const condition of this.objectiveTrigger.conditions) {
       this.objectiveConditions[condition] = false;
     }
@@ -893,6 +1154,16 @@ export class PlayingState {
     }
     if (!this.isGuidedTutorial) {
       const status = this.puzzleSystem.getStatus();
+      if (this.switchSequence && !this.switchSequence.isComplete) {
+        const expectedSwitch = this.manualSwitchesById.get(
+          this.switchSequence.expectedSwitchId,
+        );
+        this.tutorialStepLabel.textContent =
+          `LEVEL ${String(this.levelConfig.levelNumber).padStart(2, "0")} / SWITCH ${this.switchSequence.currentStep + 1} OF ${this.switchSequence.switchIds.length}`;
+        this.tutorialMessage.textContent =
+          `${this.levelConfig.introduction} ${this.levelConfig.hints[0]} Next control: ${expectedSwitch.displayName}.`;
+        return;
+      }
       const hintIndex = Math.min(status.completedCount, this.levelConfig.hints.length - 1);
       this.tutorialStepLabel.textContent =
         `LEVEL ${String(this.levelConfig.levelNumber).padStart(2, "0")} / ${this.levelConfig.label} ${status.completedCount} / ${status.totalCount}`;
@@ -986,6 +1257,50 @@ export class PlayingState {
     this.levelCompleteRestartButton.focus();
     this.hud?.announce(`${this.levelConfig?.label ?? "Level"} complete. The exit is reached.`);
     this.updateHud();
+    return true;
+  }
+
+  getNearestManualSwitch(x, y) {
+    let nearestSwitch = null;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    for (const manualSwitch of this.manualSwitches) {
+      const distance = getDistanceToObject(manualSwitch, x, y);
+      if (distance < nearestDistance) {
+        nearestSwitch = manualSwitch;
+        nearestDistance = distance;
+      }
+    }
+    return nearestSwitch;
+  }
+
+  activateManualSwitch(manualSwitch) {
+    if (this.switchSequence) {
+      const sequenceResult = this.switchSequence.activate(manualSwitch.id);
+      if (!sequenceResult.accepted) {
+        const expectedSwitch = this.manualSwitchesById.get(
+          sequenceResult.expectedSwitchId,
+        );
+        this.timeControlPanel.announce(
+          expectedSwitch
+            ? `Sequence order is required. Activate ${expectedSwitch.displayName} next.`
+            : "The switch sequence is already complete.",
+        );
+        return false;
+      }
+      if (!manualSwitch.interact()) {
+        throw new Error("An accepted sequence switch could not be activated.");
+      }
+      this.renderTutorialStep();
+    } else if (!manualSwitch.interact()) {
+      this.timeControlPanel.announce(
+        "Manual switch is cooling down. Try again shortly.",
+      );
+      return false;
+    }
+
+    this.triggerSystem.emit(manualSwitch.id, {
+      active: manualSwitch.isActive,
+    });
     return true;
   }
 

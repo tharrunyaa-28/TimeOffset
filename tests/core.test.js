@@ -10,6 +10,7 @@ import { Player } from "../src/entities/player.js";
 import { resolveHorizontalCollision, resolveVerticalCollision, rectanglesOverlap } from "../src/systems/collision.js";
 import { createFacilityColliders } from "../src/systems/facility-collisions.js";
 import { PhysicsSystem } from "../src/systems/physics-system.js";
+import { drawAdvancedLevelEnvironment } from "../src/systems/advanced-level-environment.js";
 import { drawTemporalFacility } from "../src/systems/temporal-facility.js";
 import { drawSynchronizationEnvironment } from "../src/systems/synchronization-environment.js";
 
@@ -374,6 +375,50 @@ test("synchronization environment renders both platforms, the door, and its haza
   assert(labels.includes("CROSSING A"));
   assert(labels.includes("CROSSING B"));
   assert(calls.some(([type]) => type === "rectangle"));
+  assert(calls.some(([type]) => type === "circle"));
+  assert(calls.some(([type]) => type === "line"));
+});
+
+test("advanced level renderer draws its configured bridges, switches, hazards, and doors", () => {
+  const calls = [];
+  const renderer = {
+    drawRectangle: (...args) => calls.push(["rectangle", ...args]),
+    drawCircle: (...args) => calls.push(["circle", ...args]),
+    drawLine: (...args) => calls.push(["line", ...args]),
+    drawText: (...args) => calls.push(["text", ...args]),
+  };
+  const object = (name) => ({
+    render() {
+      calls.push(["object", name]);
+    },
+  });
+
+  drawAdvancedLevelEnvironment(renderer, 3.2, {
+    ...GAME_CONFIG.levels.hazardFoundry,
+    platforms: [object("BRIDGE A"), object("BRIDGE B")],
+    doors: [object("RELAY DOOR"), object("EXIT")],
+    hazards: [object("SWEEPER"), object("PULSE")],
+    obstacles: [],
+    manualSwitches: [object("SWITCH A"), object("SWITCH B")],
+    switchProximityStates: [true, false],
+  });
+
+  const labels = calls.filter(([type]) => type === "text").map(([, text]) => text);
+  const renderedObjects = calls
+    .filter(([type]) => type === "object")
+    .map(([, name]) => name);
+  assert(labels.includes("SECTOR 04 / TEMPORAL HAZARD FOUNDRY"));
+  assert(labels.includes("HAZARD ARRAY"));
+  assert.deepEqual(renderedObjects, [
+    "BRIDGE A",
+    "BRIDGE B",
+    "SWEEPER",
+    "PULSE",
+    "SWITCH A",
+    "SWITCH B",
+    "RELAY DOOR",
+    "EXIT",
+  ]);
   assert(calls.some(([type]) => type === "circle"));
   assert(calls.some(([type]) => type === "line"));
 });

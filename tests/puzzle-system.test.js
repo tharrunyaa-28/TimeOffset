@@ -61,6 +61,41 @@ test("puzzle objectives complete once, report aggregate progress, and reset", ()
   assert.equal(completed.length, 4);
 });
 
+test("dependent puzzle objectives advance in order across updates", () => {
+  let firstReady = false;
+  const puzzle = new PuzzleSystem({
+    objectives: [
+      { id: "sequence", name: "Complete sequence", validate: () => firstReady },
+      {
+        id: "alignment",
+        name: "Align streams",
+        dependsOn: ["sequence"],
+        validate: () => true,
+      },
+    ],
+  });
+
+  assert.equal(puzzle.update({}).completedCount, 0);
+  firstReady = true;
+  assert.equal(puzzle.update({}).completedCount, 1);
+  assert.equal(puzzle.update({}).isComplete, true);
+  assert.throws(
+    () =>
+      new PuzzleSystem({
+        objectives: [
+          {
+            id: "first",
+            name: "First",
+            dependsOn: ["second"],
+            validate: () => true,
+          },
+          { id: "second", name: "Second", validate: () => true },
+        ],
+      }),
+    /earlier/i,
+  );
+});
+
 test("puzzle status feedback distinguishes waiting, ready, and unlocked states", () => {
   const labels = [];
   const renderer = {

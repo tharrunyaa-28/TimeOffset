@@ -183,8 +183,27 @@
   project documentation.
 - [x] Commit and push Phase 15 to `origin/main`; verify the remote branch.
 
+## Phase 16 — Levels 3, 4 and 5
+
+- [x] Add distinct configurations and layouts for Chronological Sequence
+  Vault, Temporal Hazard Foundry, and Master Chronology Core.
+- [x] Add reusable ordered-switch activation and dependent puzzle-objective
+  progression for Levels 3 and 5.
+- [x] Configure separate platform, door, switch, and hazard timelines with
+  level-specific hints, synchronization conditions, and exit gates.
+- [x] Add a shared configuration-driven Canvas renderer for the three new
+  arenas; retain the Level 1, Level 2, and Free Play renderers.
+- [x] Add five title-screen level entries and update the instructions.
+- [x] Add automated integration coverage for Level 3 sequence/synchronization,
+  Level 4 independent routes/hazard reset, Level 5 staged unlock, restart, and
+  level completion.
+- [x] Run the full automated suite (74 tests passed) and syntax/diff checks.
+- [x] Browser-smoke-test all five level entries, restart, pause/resume,
+  title navigation, and Free Play.
+- [ ] Complete a hands-on manual playthrough of all five levels.
+- [ ] Commit Phase 16 and push to `origin/main`.
+
 ## Later phases
 
-Levels 3–5 and level-select progression are not implemented yet. Time Basics,
-Synchronization, and test-bay Free Play are available. Wait for explicit phase
-instructions before adding later-phase gameplay.
+Game states and navigation (Phase 17) and later requested phases remain
+unimplemented. Do not start them until explicitly requested.

@@ -3,8 +3,12 @@ import { GameHUD } from "./ui/game-hud.js";
 import { TimeControlPanel } from "./ui/time-control-panel.js";
 
 const canvas = document.querySelector("#game-canvas");
-const startButton = document.querySelector("#start-button");
-const level2Button = document.querySelector("#level-2-button");
+const levelStartButtons = Object.fromEntries(
+  [...document.querySelectorAll("[data-level-start]")].map((button) => [
+    button.dataset.levelStart,
+    button,
+  ]),
+);
 const freePlayButton = document.querySelector("#free-play-button");
 const instructionsButton = document.querySelector("#instructions-button");
 const instructionsScreen = document.querySelector("#instructions-screen");
@@ -56,8 +60,10 @@ const timeControlPanelElements = {
 
 if (
   !(canvas instanceof HTMLCanvasElement) ||
-  !(startButton instanceof HTMLButtonElement) ||
-  !(level2Button instanceof HTMLButtonElement) ||
+  Object.keys(levelStartButtons).length !== 5 ||
+  Object.values(levelStartButtons).some(
+    (button) => !(button instanceof HTMLButtonElement),
+  ) ||
   !(freePlayButton instanceof HTMLButtonElement) ||
   !(instructionsButton instanceof HTMLButtonElement) ||
   !(instructionsScreen instanceof HTMLElement) ||
@@ -91,8 +97,7 @@ const timeControlPanel = new TimeControlPanel(timeControlPanelElements);
 const hud = new GameHUD(gameHUDElements);
 const game = new Game({
   canvas,
-  startButton,
-  level2Button,
+  levelStartButtons,
   freePlayButton,
   instructionsButton,
   instructionsScreen,

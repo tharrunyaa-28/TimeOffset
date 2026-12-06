@@ -57,14 +57,37 @@ export class PuzzleSystem {
     ) {
       throw new TypeError("Puzzle systems require uniquely identified objective validators.");
     }
+    const objectiveIds = new Set(objectives.map(({ id }) => id));
+    for (const [index, objective] of objectives.entries()) {
+      const dependencies = objective.dependsOn ?? [];
+      if (
+        !Array.isArray(dependencies) ||
+        dependencies.some(
+          (dependency) =>
+            typeof dependency !== "string" ||
+            !objectiveIds.has(dependency) ||
+            dependency === objective.id,
+        ) ||
+        new Set(dependencies).size !== dependencies.length ||
+        dependencies.some(
+          (dependency) =>
+            objectives.findIndex(({ id }) => id === dependency) >= index,
+        )
+      ) {
+        throw new TypeError(
+          `Puzzle objective "${objective.id}" must depend only on earlier unique objective IDs.`,
+        );
+      }
+    }
     if (typeof onObjectiveComplete !== "function") {
       throw new TypeError("Puzzle completion callback must be a function.");
     }
 
-    this.objectives = objectives.map(({ id, name, validate }) => ({
+    this.objectives = objectives.map(({ id, name, validate, dependsOn = [] }) => ({
       id,
       name,
       validate,
+      dependsOn: [...dependsOn],
       isComplete: false,
     }));
     this.onObjectiveComplete = onObjectiveComplete;
@@ -74,8 +97,14 @@ export class PuzzleSystem {
     if (!context || typeof context !== "object" || Array.isArray(context)) {
       throw new TypeError("Puzzle validation requires a context object.");
     }
+    const completedAtStart = new Set(
+      this.objectives.filter(({ isComplete }) => isComplete).map(({ id }) => id),
+    );
     for (const objective of this.objectives) {
-      if (objective.isComplete) {
+      if (
+        objective.isComplete ||
+        objective.dependsOn.some((dependency) => !completedAtStart.has(dependency))
+      ) {
         continue;
       }
       const isSatisfied = objective.validate(context);
