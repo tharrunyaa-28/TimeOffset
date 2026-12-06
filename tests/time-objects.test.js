@@ -268,6 +268,11 @@ test("playing state replaces static colliders with live time-object colliders", 
     playingScreen: {},
     player: new Player(),
     timeOffsetSystem: system,
+    timeControlPanel: {
+      update() {},
+      announce() {},
+      hide() {},
+    },
   });
   const ids = state.colliders.map(({ id }) => id);
   assert.equal(ids.filter((id) => id === "synchronized-platform").length, 1);

@@ -22,7 +22,17 @@ export class Game {
     playingScreen,
     playingBackButton,
     status,
+    timeControlPanel,
   }) {
+    if (
+      !timeControlPanel ||
+      typeof timeControlPanel.update !== "function" ||
+      typeof timeControlPanel.announce !== "function" ||
+      typeof timeControlPanel.hide !== "function"
+    ) {
+      throw new TypeError("Game requires a time-control panel.");
+    }
+
     this.canvas = canvas;
     this.startButton = startButton;
     this.instructionsButton = instructionsButton;
@@ -32,6 +42,7 @@ export class Game {
     this.playingScreen = playingScreen;
     this.playingBackButton = playingBackButton;
     this.status = status;
+    this.timeControlPanel = timeControlPanel;
     this.assetManager = new AssetManager();
     this.inputManager = new InputManager({ canvas });
     this.stateManager = new StateManager();
@@ -81,6 +92,7 @@ export class Game {
         playingScreen: this.playingScreen,
         player: this.player,
         timeOffsetSystem: this.timeOffsetSystem,
+        timeControlPanel: this.timeControlPanel,
       });
       this.stateManager.register("playing", this.playingState);
       this.gameLoop = new GameLoop({

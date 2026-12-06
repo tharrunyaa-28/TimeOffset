@@ -253,6 +253,10 @@ h1 span {
   pointer-events: none;
 }
 
+.playing-screen.time-control-active .facility-caption {
+  visibility: hidden;
+}
+
 .playing-screen:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -5px;
@@ -310,6 +314,81 @@ h1 span {
   top: 24px;
   right: 24px;
   pointer-events: auto;
+}
+
+.time-control-panel {
+  position: absolute;
+  z-index: 2;
+  top: 24px;
+  left: 24px;
+  width: min(320px, calc(100% - 48px));
+  padding: 8px 10px;
+  border: 1px solid #536a7b;
+  border-left: 2px solid var(--accent);
+  background: rgb(9 17 26 / 94%);
+  color: #e0e7f2;
+  text-align: left;
+  pointer-events: none;
+}
+
+.time-control-panel[hidden] {
+  display: none;
+}
+
+.time-control-panel .panel-label {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: 7px;
+}
+
+.time-control-panel h3 {
+  margin: 0 0 6px;
+  color: #f1f3f8;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.time-control-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 12px;
+  margin: 0;
+}
+
+.time-control-values div {
+  min-width: 0;
+}
+
+.time-control-values dt {
+  color: var(--muted);
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+
+.time-control-values dd {
+  overflow: hidden;
+  margin: 2px 0 0;
+  color: #f1f3f8;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time-control-instructions {
+  margin: 7px 0 0;
+  color: var(--accent);
+  font-size: 7px;
+  line-height: 1.4;
+}
+
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
 }
 
 .instructions-screen .phase-note {
@@ -441,6 +520,14 @@ h1 span {
   .coordinate-bottom {
     right: 16px;
     bottom: 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .time-control-panel {
+    top: 84px;
+    left: 12px;
+    width: calc(100% - 24px);
   }
 }
 

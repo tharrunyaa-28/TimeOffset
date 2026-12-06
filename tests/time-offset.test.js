@@ -184,6 +184,11 @@ test("Game advances and exposes the time-offset system to its state context", ()
       playingScreen: {},
       playingBackButton: {},
       status: {},
+      timeControlPanel: {
+        update() {},
+        announce() {},
+        hide() {},
+      },
     });
   } finally {
     if (previousWindow) {

@@ -9,7 +9,14 @@ const timeStateColors = Object.freeze({
 });
 
 export class TimeControlledObject {
-  constructor({ id, timeOffsetSystem, baseTimeline = 0, timeOffset = 0, timeSpeed = 1 }) {
+  constructor({
+    id,
+    displayName = id,
+    timeOffsetSystem,
+    baseTimeline = 0,
+    timeOffset = 0,
+    timeSpeed = 1,
+  }) {
     if (
       !timeOffsetSystem ||
       typeof timeOffsetSystem.registerObject !== "function" ||
@@ -18,8 +25,12 @@ export class TimeControlledObject {
     ) {
       throw new TypeError("Time-controlled objects require a TimeOffsetSystem.");
     }
+    if (typeof displayName !== "string" || displayName.trim().length === 0) {
+      throw new TypeError("Time-controlled objects require a non-empty display name.");
+    }
 
     this.id = id;
+    this.displayName = displayName;
     this.timeOffsetSystem = timeOffsetSystem;
     this.timeline = timeOffsetSystem.registerObject(id, {
       baseTimeline,

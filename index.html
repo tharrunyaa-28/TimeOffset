@@ -65,11 +65,47 @@
             <p class="panel-label">SECTOR 01 / OBJECT TIMELINE TEST BAY</p>
             <h2 id="playing-heading">TEMPORAL RESEARCH FACILITY</h2>
             <p>
-              A / D move · W / ↑ / Space jump · E link with the cyan time device.
-              Objects run on independent timelines; offsets are configured internally.
-              E provides visual feedback only.
+              A / D move · W / ↑ / Space jump. Click an object or press E nearby
+              to adjust its timeline; A / ← and D / → change the offset, Space
+              confirms, and R resets it.
             </p>
           </div>
+          <aside
+            class="time-control-panel"
+            id="time-control-panel"
+            aria-labelledby="time-control-heading"
+            hidden
+          >
+            <div>
+              <p class="panel-label">LIVE OBJECT CONTROL</p>
+              <h3 id="time-control-heading"></h3>
+            </div>
+            <dl class="time-control-values">
+              <div>
+                <dt>OFFSET / TARGET</dt>
+                <dd id="time-control-offset"></dd>
+              </div>
+              <div>
+                <dt>OFFSET RANGE</dt>
+                <dd id="time-control-range"></dd>
+              </div>
+              <div>
+                <dt>EFFECTIVE TIME</dt>
+                <dd id="time-control-effective-time"></dd>
+              </div>
+              <div>
+                <dt>TIME STATE</dt>
+                <dd id="time-control-state"></dd>
+              </div>
+            </dl>
+            <p class="time-control-instructions" id="time-control-instructions"></p>
+          </aside>
+          <p
+            class="visually-hidden"
+            id="time-control-announcement"
+            role="status"
+            aria-live="polite"
+          ></p>
           <button class="button button-secondary" id="playing-back-button" type="button">
             ← BACK TO TITLE
           </button>
@@ -91,11 +127,13 @@
           </p>
           <p>
             Move with A / Left Arrow and D / Right Arrow. Jump with W / Up Arrow /
-            Space. Press E near the cyan time device for visual interaction feedback.
+            Space. Press E near a timed object or click one to change its timeline;
+            the cyan time device still provides proximity feedback.
           </p>
           <p class="phase-note">
-            Phase 08 adds independently timed platforms, a cycling door, moving
-            obstacle, switch, and indicator. Offset controls are not active yet.
+            Phase 09 adds independent object selection and offset adjustment.
+            Click a timed object or press E nearby; use A / D or arrow keys,
+            Space to confirm, and R to restore its original offset.
           </p>
           <button class="button button-secondary" id="instructions-back-button" type="button">
             ← BACK TO TITLE
@@ -108,7 +146,7 @@
 
       <footer class="footer">
         <span>TIME OFFSET <span class="footer-separator">/</span> G0525</span>
-        <span>PUZZLE <span class="footer-separator">/</span> PHASE 08</span>
+        <span>PUZZLE <span class="footer-separator">/</span> PHASE 09</span>
       </footer>
     </main>
   </body>

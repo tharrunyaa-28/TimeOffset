@@ -10,8 +10,14 @@ export const GAME_CONFIG = Object.freeze({
     minimumTransitionDuration: 0.2,
     maximumOffsetChangeRate: 6,
   }),
+  timeOffsetControl: Object.freeze({
+    minimumOffset: -5,
+    maximumOffset: 5,
+    adjustmentStep: 0.25,
+    interactionRange: 150,
+  }),
   timeObjects: Object.freeze({
-    platformOffsets: Object.freeze([-2, 0, 2]),
+    platformOffsets: Object.freeze([0, 2, -2]),
     platformMovementDuration: 2.4,
     platformWaitingDuration: 0.7,
     platformMovementDistance: -28,
@@ -36,6 +42,8 @@ export const GAME_CONFIG = Object.freeze({
     moveRight: Object.freeze(["d", "ArrowRight"]),
     jump: Object.freeze(["w", "ArrowUp", " "]),
     interact: "e",
+    confirmTimeOffset: " ",
+    resetTimeOffset: "r",
   }),
   player: Object.freeze({
     width: 34,

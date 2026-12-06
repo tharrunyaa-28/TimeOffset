@@ -83,8 +83,18 @@
 - [x] Verify the facility objects and browser console.
 - [x] Commit and push Phase 08 to `origin/main`; stop before Phase 09.
 
+## Phase 09 — Time Offset Control Interface
+
+- [x] Select a nearby time-controlled object with E or any visible object with a mouse click.
+- [x] Add bounded signed offset adjustment with A / D or arrow keys, smooth transitions, Space confirmation, and R reset to the object's original timeline.
+- [x] Add an accessible live panel for selected object, current/target offset, offset range, effective time, and time state with state-specific colors.
+- [x] Suspend player movement input while adjusting and keep other object timelines independent.
+- [x] Test selection, adjustment limits, reset, confirmation, UI values/colors, and independent timelines; update README and instructions.
+- [x] Verify keyboard and mouse controls and browser console.
+- [ ] Commit and push Phase 09 to `origin/main`; stop before Phase 10.
+
 ## Later phases
 
-Player-facing time controls, switch interactions/triggers, and playable levels
-have not been implemented yet. Wait for explicit phase
+Switch interactions/triggers and playable levels have not been implemented yet.
+Wait for explicit phase
 instructions before adding later-phase gameplay.

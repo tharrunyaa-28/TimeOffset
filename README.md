@@ -18,16 +18,19 @@ Phase 07 adds the reusable `TimeOffsetSystem` and a visible three-stream timing
 demonstration. Phase 08 adds reusable time-driven platforms, a timed door,
 moving obstacle, switch, and light indicator, all with independent local
 timelines and derived visual states.
+Phase 09 adds mouse/nearby keyboard selection, bounded offset adjustment, and
+a live object-control panel.
 
 The facility uses three independently offset vertical platforms, a cycling
 open/closed exit door, a moving solid obstacle, a timed switch, and a cycling
 light indicator. Their labels and colors show each object's current time
 state. Platform and obstacle colliders follow their rendered positions, and
 the platforms carry a grounded player. The upper-right panel demonstrates
-three offset timing streams. E still only gives
-proximity feedback; players cannot yet change object offsets, and the timed
-switch does not trigger other objects. The five playable levels, score, timer,
-pause, win, and lose states have not been implemented.
+three offset timing streams. Click a timed object or press E near one to open
+its control panel; the panel shows its current offset, configured range,
+effective time, and time state. The timed switch does not trigger other
+objects. The five playable levels, score, timer, pause, win, and lose states
+have not been implemented.
 
 ## Objective and planned mechanics
 
@@ -49,8 +52,8 @@ change. Paused objects keep their local time fixed and queue offset changes
 until resumed. Reset restores the object's original offset and speed while
 preserving continuity. Synchronization aligns the selected objects' current
 effective times; objects with different speeds can drift apart afterward.
-These behaviors drive the Phase 08 test objects. Player-facing offset control
-and puzzle objectives are still planned for later phases.
+These behaviors drive the Phase 08 test objects and Phase 09 player-facing
+offset controls. Puzzle objectives are still planned for later phases.
 
 ## Controls
 
@@ -59,24 +62,23 @@ and puzzle objectives are still planned for later phases.
 - **Back to Title** — returns from the instructions panel or training area.
 - **A / Left Arrow**, **D / Right Arrow** — move left and right.
 - **W / Up Arrow / Space** — jump; holding jump does not trigger repeated jumps.
-- **E** — show proximity feedback for the cyan time-control device. This does
-  not alter the configured object timing in Phase 08.
+- **E** — select the nearest time-controlled object within interaction range.
+  If the cyan time-control device is closer, E retains its proximity feedback.
+- **Mouse click** — select any visible time-controlled object.
+- **A / Left Arrow**, **D / Right Arrow** — adjust the selected offset by
+  0.25 seconds per key press while the object-control panel is active. Player
+  movement is suspended during adjustment.
+- **Space** — confirm the offset and leave adjustment mode.
+- **R** — restore the selected object's original offset while adjustment mode
+  is active.
 - Menu actions use native buttons and are keyboard accessible.
 
-### Planned time-offset controls (not active yet)
-
-- **E** — select or interact with a nearby time-controlled object.
-- **Mouse click** — select a visible time-controlled object.
-- **Left / Right Arrow** or **A / D** — adjust the selected object's offset
-  while its time-control interface is active; movement input is suspended in
-  that mode.
-- **Space** — confirm the selected offset and leave adjustment mode.
-- **R** — reset the selected object's offset when the time-control interface
-  is active. A dedicated on-screen reset control will be used if this conflicts
-  with a global restart shortcut.
-
-These controls are planned only. Object offsets are currently configured
-internally; neither the object set nor the demo panel accepts player input.
+Offsets are bounded to -5 through +5 seconds in this test bay. Changes use the
+engine's smooth transitions; reset restores each object's original configured
+offset. The selected object's panel remains visible after confirmation, and
+pressing E nearby or clicking another object resumes adjustment.
+The panel uses cyan for normal, purple for advanced, orange for delayed, grey
+for paused, and green for synchronized time states.
 
 ## Technology
 
@@ -112,6 +114,7 @@ Open `http://localhost:8000/`. The project has no dependency-install step.
   environment and timing demo
 - `src/utils/time-patterns.js` — repeatable movement and activation cycles
 - `src/states/` — title and playing screen states
+- `src/ui/time-control-panel.js` — accessible live offset and time-state display
 - `tests/` — automated Node.js core architecture, time-offset, and timed-object tests
 - `package.json` — ES module configuration and built-in test command
 - `PHASE_PROGRESS.md` — implementation checklist by phase
@@ -129,4 +132,6 @@ to the facility test bay and back, Instructions opens and closes, movement,
 jumping, platform landing and underside/side collisions, timed door blocking,
 moving-platform carry and obstacle collision, safe fall respawn, device
 feedback, the 1280 × 720 Canvas and its 16:9 resize behavior, and that there
-are no console errors.
+are no console errors. Phase 09 also requires E and mouse selection, offset
+step/clamp/reset/confirm behavior, state colors, independent object timing,
+and suspended movement while adjusting.
