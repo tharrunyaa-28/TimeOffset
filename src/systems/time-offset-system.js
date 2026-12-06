@@ -156,6 +156,13 @@ export class TimeOffsetSystem {
     return true;
   }
 
+  reanchorLocalTimeToGlobal(id) {
+    const object = this.requireObject(id);
+    object.anchorLocalTime = this.globalTime;
+    object.anchorGlobalTime = this.globalTime;
+    return this.getObject(id);
+  }
+
   reset(id, options = {}) {
     const object = this.requireObject(id);
     object.anchorLocalTime = this.getLocalTime(object);

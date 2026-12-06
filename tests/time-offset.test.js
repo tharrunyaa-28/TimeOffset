@@ -77,6 +77,21 @@ test("paused timelines remain fixed and queue offset changes until resumed", () 
   assert.ok(Math.abs(resumed.effectiveTime - 8 / 3) < 1e-9);
 });
 
+test("local timelines can re-anchor to the shared clock before resuming", () => {
+  const system = new TimeOffsetSystem();
+  system.registerObject("reanchored", { timeOffset: 2 });
+  system.update(10);
+  system.pause("reanchored");
+
+  system.reanchorLocalTimeToGlobal("reanchored");
+  assert.equal(system.getObject("reanchored").effectiveTime, 12);
+  assert.equal(system.getObject("reanchored").paused, true);
+
+  system.resume("reanchored");
+  system.update(1);
+  assert.equal(system.getObject("reanchored").effectiveTime, 13);
+});
+
 test("reset restores original speed and offset without a timeline jump", () => {
   const system = new TimeOffsetSystem();
   system.registerObject("resettable", {
@@ -162,7 +177,7 @@ test("demo streams render distinct signed-offset states and moving markers", () 
   assert.equal(new Set(markerPositions).size, TIME_OFFSET_DEMO_STREAMS.length);
 });
 
-test("Game advances and exposes the time-offset system to its state context", () => {
+test("Game starts the shared time clock only while playing and exposes it to states", () => {
   const eventTarget = {
     addEventListener() {},
     removeEventListener() {},
@@ -202,6 +217,10 @@ test("Game advances and exposes the time-offset system to its state context", ()
     observedContext = context;
   };
 
+  game.update(0.25);
+
+  assert.equal(game.timeOffsetSystem.globalTime, 0);
+  game.stateManager.currentName = "playing";
   game.update(0.25);
 
   assert.equal(game.timeOffsetSystem.globalTime, 0.25);

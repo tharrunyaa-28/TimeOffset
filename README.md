@@ -22,20 +22,29 @@ Phase 09 adds mouse/nearby keyboard selection, bounded offset adjustment, and
 a live object-control panel. Phase 10 adds reusable manual and pressure
 switches, proximity and delayed-activation triggers, connected object actions,
 and a dual-condition objective trigger in the test bay.
+Phase 11 adds reusable puzzle-objective validation, a synchronized
+platform-and-door test puzzle, configurable timing tolerance, progress
+feedback, and an exit gate that stays solid until the objectives are complete.
 
-The facility uses three independently offset vertical platforms, a cycling
+The test bay uses three independently offset vertical platforms, a cycling
 open/closed exit door, a moving solid obstacle, a timed switch, and a cycling
 light indicator. Their labels and colors show each object's current time
 state. Platform and obstacle colliders follow their rendered positions, and
 the platforms carry a grounded player. The upper-right panel demonstrates
 three offset timing streams. Click a timed object or press E near one to open
 its control panel; the panel shows its current offset, configured range,
-effective time, and time state. The timed switch demonstrates its own local
-activation cycle. Press E near the manual switch to toggle the exit door; after
-a delay, the facility indicator activates. Standing on the pressure plate
-pauses the delayed platform, and leaving resumes its timeline. Activating both
-switches completes the test-bay circuit objective. The five playable levels,
-score, timer, pause, win, and lose states have not been implemented.
+effective time, and time state. Press E near the manual switch to activate the
+delayed platform; after a delay, the facility indicator activates. Standing on
+the pressure plate pauses the delayed platform, and leaving resumes it only if
+the manual switch is active. Platform activation aligns its local clock with
+the shared game clock, so the puzzle remains solvable even if the player waits
+before using the switch. Adjust the platform so it reaches its upper
+position while its effective time matches the door's independently scheduled
+open window. The door's 1.1-second window repeats with the platform cycle; the
+effective times must match within 0.25 seconds. The exit remains blocked until both puzzle
+objectives are complete. Activating both switches also completes the separate
+test-bay circuit objective. The five playable levels, score, timer, pause, win,
+and lose states have not been implemented.
 
 ## Objective and planned mechanics
 
@@ -57,8 +66,12 @@ change. Paused objects keep their local time fixed and queue offset changes
 until resumed. Reset restores the object's original offset and speed while
 preserving continuity. Synchronization aligns the selected objects' current
 effective times; objects with different speeds can drift apart afterward.
-These behaviors drive the Phase 08 test objects and Phase 09 player-facing
-offset controls. Puzzle objectives are still planned for later phases.
+The shared simulation clock pauses outside the playing state.
+These behaviors drive the time-controlled objects and player-facing offset
+controls. In the Phase 11 test-bay puzzle, synchronization compares the
+objects' effective local times against a configurable tolerance and validates
+the platform's target position and the door's scheduled active window. Puzzle
+objective validation is handled separately from Canvas rendering.
 
 ## Controls
 
@@ -70,8 +83,10 @@ offset controls. Puzzle objectives are still planned for later phases.
 - **E** — select the nearest time-controlled object within interaction range.
   If a manual switch is closer, E toggles it instead; if the cyan time-control
   device is closer, E retains its proximity feedback.
+- **Manual switch** — activate/deactivate the delayed platform and schedule or
+  cancel the delayed facility indicator.
 - **Pressure plate** — stand on the marked plate to pause its linked platform;
-  step off to resume the platform's local timeline.
+  step off to resume it only if the manual switch is active.
 - **Mouse click** — select any visible time-controlled object.
 - **A / Left Arrow**, **D / Right Arrow** — adjust the selected offset by
   0.25 seconds per key press while the object-control panel is active. Player
@@ -89,6 +104,13 @@ The panel uses cyan for normal, purple for advanced, orange for delayed, grey
 for paused, and green for synchronized time states.
 The manual switch has a brief activation cooldown. Its delayed indicator
 activation is cancelled if the switch is turned off before the delay completes.
+For the Phase 11 puzzle, the delayed platform must be active and at its upper
+position while its effective time is within 0.25 seconds of the door's active
+local time. Its local clock re-anchors to the shared clock when activated;
+offset transitions remain smooth, and the matching cycles provide a repeatable
+safe window. Adjust the platform offset to correct a failed synchronization.
+The exit gate stays collidable until all configured puzzle objectives are
+complete.
 
 ## Technology
 
@@ -124,9 +146,12 @@ Open `http://localhost:8000/`. The project has no dependency-install step.
   and Canvas rendering for the environment and timing demo
 - `src/systems/trigger-system.js` — reusable event connections, proximity,
   timed activation, and multi-condition objective triggers
+- `src/systems/puzzle-system.js` — reusable puzzle objectives, tolerance
+  comparisons, synchronization checks, and aggregate progress
 - `src/utils/time-patterns.js` — repeatable movement and activation cycles
 - `src/states/` — title and playing screen states
-- `src/ui/time-control-panel.js` — accessible live offset and time-state display
+- `src/ui/time-control-panel.js`, `src/ui/puzzle-status.js` — accessible live
+  offset/time-state display and Canvas puzzle progress feedback
 - `tests/` — automated Node.js architecture, timeline, timed-object, offset-control,
   switch, trigger, and test-bay integration coverage
 - `package.json` — ES module configuration and built-in test command
@@ -148,5 +173,9 @@ feedback, the 1280 × 720 Canvas and its 16:9 resize behavior, and that there
 are no console errors. Phase 09 also requires E and mouse selection, offset
 step/clamp/reset/confirm behavior, state colors, independent object timing,
 and suspended movement while adjusting. Phase 10 also requires manual-switch
-cooldown and door control, pressure-switch platform pause/resume, proximity
-prompts, delayed activation and cancellation, and objective-condition dispatch.
+cooldown and platform activation, pressure-switch platform pause/resume,
+proximity prompts, delayed activation and cancellation, and objective-condition
+dispatch.
+Phase 11 also requires platform activation, independent pressure/manual pause
+behavior, synchronization tolerance and position checks, recoverable failed
+alignment, objective progress, and locked-exit collision/unlock behavior.

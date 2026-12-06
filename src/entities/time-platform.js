@@ -29,6 +29,7 @@ export class TimePlatform extends TimeControlledObject {
       movementDuration = 2,
       waitingDuration = 0,
       supports = [],
+      startActivated = true,
     } = options;
     assertFinite(x, "Platform X coordinate");
     assertFinite(y, "Platform Y coordinate");
@@ -44,6 +45,9 @@ export class TimePlatform extends TimeControlledObject {
     }
     if (!Array.isArray(supports)) {
       throw new TypeError("Platform supports must be an array.");
+    }
+    if (typeof startActivated !== "boolean") {
+      throw new TypeError("Platform start-activated state must be a boolean.");
     }
     getPingPongCycleDuration(movementDuration, waitingDuration);
     const supportIds = new Set([options.id]);
@@ -77,6 +81,7 @@ export class TimePlatform extends TimeControlledObject {
     this.movementDuration = movementDuration;
     this.waitingDuration = waitingDuration;
     this.motionPaused = false;
+    this.isTriggeredActive = startActivated;
     this.collider = {
       id: this.id,
       kind: "platform",
@@ -103,8 +108,12 @@ export class TimePlatform extends TimeControlledObject {
   }
 
   update() {
-    if (this.motionPaused && !this.timeOffsetSystem.getObject(this.id).paused) {
+    const shouldPause = this.motionPaused || !this.isTriggeredActive;
+    const isPaused = this.timeOffsetSystem.getObject(this.id).paused;
+    if (shouldPause && !isPaused) {
       this.timeOffsetSystem.pause(this.id);
+    } else if (!shouldPause && isPaused) {
+      this.timeOffsetSystem.resume(this.id);
     }
     const previousX = this.x;
     const previousY = this.y;
@@ -145,11 +154,21 @@ export class TimePlatform extends TimeControlledObject {
       return false;
     }
     this.motionPaused = isPaused;
-    if (isPaused) {
-      this.timeOffsetSystem.pause(this.id);
-    } else {
-      this.timeOffsetSystem.resume(this.id);
+    this.update();
+    return true;
+  }
+
+  setTriggeredActive(isActive) {
+    if (typeof isActive !== "boolean") {
+      throw new TypeError("Platform activation state must be a boolean.");
     }
+    if (this.isTriggeredActive === isActive) {
+      return false;
+    }
+    if (isActive) {
+      this.timeOffsetSystem.reanchorLocalTimeToGlobal(this.id);
+    }
+    this.isTriggeredActive = isActive;
     this.update();
     return true;
   }
@@ -184,10 +203,10 @@ export class TimePlatform extends TimeControlledObject {
       "rgba(191, 212, 224, 0.2)",
     );
     renderer.drawText(
-      `${label} / ${this.timeState.toUpperCase()}`,
+      `${label} / ${this.isTriggeredActive ? this.timeState.toUpperCase() : "STANDBY"}`,
       this.x + this.width / 2,
       this.y - 10,
-      this.stateColor,
+      this.isTriggeredActive ? this.stateColor : GAME_CONFIG.colors.facilityMuted,
       "9px monospace",
       "center",
     );

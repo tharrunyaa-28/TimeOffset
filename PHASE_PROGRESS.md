@@ -104,6 +104,21 @@
 - [x] Verify the manual switch prompt, door control, delayed indicator, and browser console; cover pressure/objective integration with automated tests.
 - [x] Commit and push Phase 10 to `origin/main`; stop before Phase 11.
 
+## Phase 11 — Doors, Platforms and Synchronization Puzzles
+
+- [x] Add reusable puzzle objective tracking, synchronization tolerance checks,
+  and target-position validation outside the renderer.
+- [x] Make the manual switch activate the delayed platform while preserving
+  pressure-plate pause behavior, shared-clock alignment, and delayed indicator trigger.
+- [x] Keep the exit collider locked until the platform and independently timed
+  door meet the configured synchronization condition.
+- [x] Show objective progress, live synchronization readiness, and exit-lock
+  status in the test bay.
+- [x] Test failed alignment and offset-based correction, objective completion,
+  platform pause composition, and exit-gate unlock; update documentation.
+- [x] Run browser verification and review the complete Phase 11 diff.
+- [ ] Commit and push Phase 11 to `origin/main`; stop before Phase 12.
+
 ## Later phases
 
 Playable levels have not been implemented yet. Wait for explicit phase

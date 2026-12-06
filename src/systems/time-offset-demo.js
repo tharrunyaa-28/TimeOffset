@@ -23,7 +23,7 @@ export function registerTimeOffsetDemo(system) {
   }
 }
 
-export function drawTimeOffsetDemo(renderer, system) {
+export function drawTimeOffsetDemo(renderer, system, displayTime = system.globalTime) {
   renderer.drawRectangle(
     PANEL.x,
     PANEL.y,
@@ -48,7 +48,7 @@ export function drawTimeOffsetDemo(renderer, system) {
     const color = colorsByState[object.state];
     const offsetLabel = `${object.timeOffset >= 0 ? "+" : ""}${object.timeOffset.toFixed(1)}s`;
     const stateLabel = object.state.toUpperCase();
-    const phase = (object.effectiveTime * Math.PI * 2) / 5;
+    const phase = ((displayTime + object.timeOffset) * Math.PI * 2) / 5;
     const markerProgress = (1 + Math.sin(phase)) / 2;
 
     renderer.drawText(

@@ -144,8 +144,10 @@ export class Game {
   }
 
   update(deltaTime) {
-    this.timeOffsetSystem.update(deltaTime);
-    this.playingState?.updateTimeObjects();
+    if (this.stateManager.currentName === "playing") {
+      this.timeOffsetSystem.update(deltaTime);
+      this.playingState?.updateTimeObjects();
+    }
     this.stateContext.deltaTime = deltaTime;
     this.stateManager.update(deltaTime, this.stateContext);
   }
@@ -158,7 +160,7 @@ export class Game {
       this.player.deviceActive,
       this.playingState?.timeObjectsById,
     );
-    drawTimeOffsetDemo(this.renderer, this.timeOffsetSystem);
+    drawTimeOffsetDemo(this.renderer, this.timeOffsetSystem, timeSeconds);
     this.stateContext.deltaTime = deltaTime;
     this.stateManager.render(this.renderer, this.stateContext);
     this.inputManager.endFrame();

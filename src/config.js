@@ -40,15 +40,15 @@ export const GAME_CONFIG = Object.freeze({
   triggerConfigs: Object.freeze({
     testBay: Object.freeze({
       manualSwitch: Object.freeze({
-        id: "manual-door-switch",
-        displayName: "Manual door switch",
+        id: "manual-platform-switch",
+        displayName: "Platform activation switch",
         x: 470,
         y: 520,
         width: 88,
         height: 48,
         interactionRange: 126,
         cooldown: 0.45,
-        targetObjectId: "exit-door",
+        targetObjectId: "delayed-platform",
       }),
       pressureSwitch: Object.freeze({
         id: "pressure-platform-switch",
@@ -69,6 +69,32 @@ export const GAME_CONFIG = Object.freeze({
         id: "dual-switch-circuit",
         conditions: Object.freeze(["manual", "pressure"]),
       }),
+    }),
+  }),
+  puzzles: Object.freeze({
+    testBay: Object.freeze({
+      platformId: "delayed-platform",
+      doorId: "exit-door",
+      synchronizationToleranceSeconds: 0.25,
+      platformTargetY: 406,
+      platformPositionTolerance: 2,
+      platformMovementDuration: 3.2,
+      platformWaitingDuration: 1.3,
+      doorActivationDelay: 3.4,
+      doorActivationDuration: 1.1,
+      doorDeactivationDelay: 7.9,
+      objectives: Object.freeze([
+        Object.freeze({
+          id: "activate-platform",
+          name: "ACTIVATE THE PLATFORM",
+          condition: "platform-activated",
+        }),
+        Object.freeze({
+          id: "synchronize-door",
+          name: "SYNCHRONIZE PLATFORM + DOOR",
+          condition: "platform-door-synchronized",
+        }),
+      ]),
     }),
   }),
   controls: Object.freeze({

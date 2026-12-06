@@ -168,6 +168,72 @@ test("time doors open and close on their own effective timeline and collider sta
   assert.ok(renderer.labels.some((label) => label.startsWith("TIME DOOR / CLOSED")));
 });
 
+test("puzzle-locked doors keep their collider when the independent schedule opens", () => {
+  const system = new TimeOffsetSystem();
+  const door = new TimeDoor({
+    id: "locked-exit",
+    timeOffsetSystem: system,
+    x: 200,
+    y: 100,
+    width: 80,
+    height: 120,
+    activationDelay: 1,
+    activationDuration: 2,
+    deactivationDelay: 1,
+    puzzleLocked: true,
+  });
+  const colliders = [];
+
+  system.update(1);
+  door.update();
+  assert.equal(door.isScheduledOpen, true);
+  assert.equal(door.isOpen, true);
+  door.addCollidersTo(colliders);
+  assert.equal(colliders.length, 1);
+  const renderer = createTestRenderer();
+  door.render(renderer);
+  assert.ok(renderer.labels.some((label) => label.startsWith("EXIT LOCKED / DOOR READY")));
+
+  door.setPuzzleLocked(false);
+  colliders.length = 0;
+  door.addCollidersTo(colliders);
+  assert.equal(colliders.length, 0);
+});
+
+test("inactive platforms compose activation and pressure-pause states without resuming early", () => {
+  const system = new TimeOffsetSystem();
+  const platform = new TimePlatform({
+    id: "switch-platform",
+    timeOffsetSystem: system,
+    x: 100,
+    y: 200,
+    width: 80,
+    height: 12,
+    movementDistance: -30,
+    movementDuration: 2,
+    startActivated: false,
+  });
+
+  assert.equal(platform.timeline.paused, true);
+  platform.setMotionPaused(true);
+  platform.setTriggeredActive(true);
+  assert.equal(platform.timeline.paused, true);
+  platform.setMotionPaused(false);
+  assert.equal(platform.timeline.paused, false);
+  system.update(1);
+  platform.update();
+  assert.equal(platform.y, 185);
+
+  platform.setTriggeredActive(false);
+  assert.equal(platform.timeline.paused, true);
+  system.update(1);
+  platform.update();
+  assert.equal(platform.y, 185);
+  platform.setMotionPaused(true);
+  platform.setTriggeredActive(true);
+  assert.equal(platform.timeline.paused, true);
+});
+
 test("moving obstacles expose swept barrier colliders at their rendered position", () => {
   const system = new TimeOffsetSystem();
   const obstacle = new TimeMovingObstacle({
@@ -283,7 +349,7 @@ test("playing state replaces static colliders with live time-object colliders", 
   system.update(3);
   state.updateTimeObjects();
   assert.equal(state.timeObjectsById.get("exit-door").isOpen, true);
-  assert.equal(state.colliders.some(({ id }) => id === "exit-door"), false);
+  assert.equal(state.colliders.some(({ id }) => id === "exit-door"), true);
   assert.ok(state.colliders.some(({ id }) => id === "moving-obstacle"));
 
   system.update(2.5);

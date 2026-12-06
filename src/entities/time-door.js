@@ -24,9 +24,13 @@ export class TimeDoor extends TimeControlledObject {
       activationDelay = 0,
       activationDuration = 3,
       deactivationDelay = 3,
+      puzzleLocked = false,
     } = options;
     assertRectangle(x, y, width, height);
     getActivationCycleDuration(activationDelay, activationDuration, deactivationDelay);
+    if (typeof puzzleLocked !== "boolean") {
+      throw new TypeError("Door puzzle lock state must be a boolean.");
+    }
     super(options);
 
     this.x = x;
@@ -36,7 +40,9 @@ export class TimeDoor extends TimeControlledObject {
     this.activationDelay = activationDelay;
     this.activationDuration = activationDuration;
     this.deactivationDelay = deactivationDelay;
+    this.isPuzzleLocked = puzzleLocked;
     this.triggeredOpen = false;
+    this.isScheduledOpen = false;
     this.isOpen = false;
     this.collider = {
       id: this.id,
@@ -53,15 +59,27 @@ export class TimeDoor extends TimeControlledObject {
 
   update() {
     const timeline = super.update();
+    this.isScheduledOpen = isActiveDuringCycle(
+      timeline.effectiveTime,
+      this.activationDelay,
+      this.activationDuration,
+      this.deactivationDelay,
+    );
     this.isOpen =
       this.triggeredOpen ||
-      isActiveDuringCycle(
-        timeline.effectiveTime,
-        this.activationDelay,
-        this.activationDuration,
-        this.deactivationDelay,
-      );
+      this.isScheduledOpen;
     return timeline;
+  }
+
+  setPuzzleLocked(isLocked) {
+    if (typeof isLocked !== "boolean") {
+      throw new TypeError("Door puzzle lock state must be a boolean.");
+    }
+    if (this.isPuzzleLocked === isLocked) {
+      return false;
+    }
+    this.isPuzzleLocked = isLocked;
+    return true;
   }
 
   setTriggeredOpen(isOpen) {
@@ -77,7 +95,7 @@ export class TimeDoor extends TimeControlledObject {
   }
 
   addCollidersTo(colliders) {
-    if (!this.isOpen) {
+    if (this.isPuzzleLocked || !this.isOpen) {
       colliders.push(this.collider);
     }
   }
@@ -139,11 +157,31 @@ export class TimeDoor extends TimeControlledObject {
       10,
       GAME_CONFIG.colors.facilitySteel,
     );
+    if (this.isPuzzleLocked) {
+      renderer.drawRectangle(
+        this.x + 18,
+        this.y + 20,
+        this.width - 36,
+        this.height - 44,
+        "rgba(12, 20, 30, 0.94)",
+        GAME_CONFIG.colors.hazard,
+        2,
+      );
+      renderer.drawRectangle(
+        this.x + 24,
+        this.y + this.height / 2 - 4,
+        this.width - 48,
+        8,
+        GAME_CONFIG.colors.hazard,
+      );
+    }
     renderer.drawText(
-      `TIME DOOR / ${this.isOpen ? "OPEN" : "CLOSED"} / ${this.timeState.toUpperCase()}`,
+      this.isPuzzleLocked
+        ? `EXIT LOCKED / DOOR ${this.isScheduledOpen ? "READY" : "CLOSED"}`
+        : `TIME DOOR / ${this.isOpen ? "OPEN" : "CLOSED"} / ${this.timeState.toUpperCase()}`,
       this.x + this.width / 2,
       this.y - 12,
-      stateColor,
+      this.isPuzzleLocked ? GAME_CONFIG.colors.hazard : stateColor,
       "8px monospace",
       "center",
     );

@@ -36,6 +36,7 @@ function createInput(pressed = []) {
 
 function createPlayingState() {
   const messages = [];
+  const timeOffsetSystem = new TimeOffsetSystem();
   const panel = {
     update() {},
     announce(message) {
@@ -50,10 +51,10 @@ function createPlayingState() {
       classList: { add() {}, remove() {} },
     },
     player: new Player(),
-    timeOffsetSystem: new TimeOffsetSystem(),
+    timeOffsetSystem,
     timeControlPanel: panel,
   });
-  return { state, messages };
+  return { state, messages, timeOffsetSystem };
 }
 
 test("manual switch toggles once and enforces its cooldown", () => {
@@ -160,18 +161,21 @@ test("trigger system dispatches connected actions in deterministic queued order"
   assert.throws(() => triggerSystem.emit("unhandled"), /no registered handler/i);
 });
 
-test("test-bay manual switch opens the door and schedules its delayed indicator", () => {
+test("test-bay manual switch activates the platform and schedules its delayed indicator", () => {
   const { state, messages } = createPlayingState();
   const manual = state.manualSwitch;
   const door = state.timeObjectsById.get("exit-door");
+  const platform = state.timeObjectsById.get("delayed-platform");
   const indicator = state.timeObjectsById.get("facility-indicator");
   state.player.x = manual.x + manual.width / 2 - state.player.width / 2;
   state.player.y = GAME_CONFIG.player.floorY - state.player.height;
 
   state.update(0.01, { input: createInput(["e"]) });
   assert.equal(manual.isActive, true);
-  assert.equal(door.isOpen, true);
-  assert.equal(state.colliders.some((collider) => collider.id === door.id), false);
+  assert.equal(platform.isTriggeredActive, true);
+  assert.equal(platform.timeline.paused, false);
+  assert.equal(door.isPuzzleLocked, true);
+  assert.equal(state.colliders.some((collider) => collider.id === door.id), true);
   assert.equal(state.delayedActivation.isPending, true);
 
   state.update(0.01, { input: createInput(["e"]) });
@@ -185,9 +189,54 @@ test("test-bay manual switch opens the door and schedules its delayed indicator"
   manual.update(0.5);
   state.update(0.01, { input: createInput(["e"]) });
   assert.equal(manual.isActive, false);
-  assert.equal(door.triggeredOpen, false);
+  assert.equal(platform.isTriggeredActive, false);
+  assert.equal(platform.timeline.paused, true);
+  assert.equal(door.isPuzzleLocked, true);
   assert.equal(state.colliders.some((collider) => collider.id === door.id), true);
   assert.equal(indicator.triggeredActive, false);
+});
+
+test("test-bay synchronization completes both objectives and unlocks the scheduled exit", () => {
+  const { state, timeOffsetSystem, messages } = createPlayingState();
+  const manual = state.manualSwitch;
+  const platform = state.timeObjectsById.get("delayed-platform");
+  const door = state.timeObjectsById.get("exit-door");
+  state.player.x = manual.x + manual.width / 2 - state.player.width / 2;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  timeOffsetSystem.update(11.2);
+  state.update(0.01, { input: createInput(["e"]) });
+  assert.equal(
+    platform.timeline.effectiveTime,
+    timeOffsetSystem.globalTime + platform.timeline.timeOffset,
+  );
+
+  timeOffsetSystem.update(0.2);
+  state.updateTimeObjects();
+  state.update(0, { input: createInput() });
+
+  assert.equal(door.isScheduledOpen, true);
+  assert.equal(state.isPuzzleSynchronizationValid(), false);
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 1);
+  assert.equal(door.isPuzzleLocked, true);
+
+  state.selectTimeObject(platform);
+  for (let step = 0; step < 4; step += 1) {
+    state.update(0, { input: createInput(["a"]) });
+  }
+  assert.equal(platform.timeline.targetOffset, 1);
+  timeOffsetSystem.update(0.2);
+  state.updateTimeObjects();
+  state.update(0, { input: createInput() });
+
+  assert.equal(platform.y, GAME_CONFIG.puzzles.testBay.platformTargetY);
+  assert.equal(state.isPuzzleSynchronizationValid(), true);
+  assert.deepEqual(
+    state.puzzleSystem.getStatus().objectives.map(({ isComplete }) => isComplete),
+    [true, true],
+  );
+  assert.equal(door.isPuzzleLocked, false);
+  assert.equal(state.colliders.some((collider) => collider.id === door.id), false);
+  assert.ok(messages.some((message) => /synchronization successful.*unlocked/i.test(message)));
 });
 
 test("turning the manual switch off cancels its pending delayed indicator", () => {

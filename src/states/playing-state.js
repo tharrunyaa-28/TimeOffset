@@ -16,6 +16,12 @@ import {
   TimedActivationTrigger,
   TriggerSystem,
 } from "../systems/trigger-system.js";
+import {
+  areObjectsSynchronized,
+  isWithinTolerance,
+  PuzzleSystem,
+} from "../systems/puzzle-system.js";
+import { drawPuzzleStatus } from "../ui/puzzle-status.js";
 
 const noPlayerInput = Object.freeze({
   isKeyDown: () => false,
@@ -56,6 +62,7 @@ export class PlayingState {
     timeOffsetSystem,
     timeControlPanel,
     triggerConfig = GAME_CONFIG.triggerConfigs.testBay,
+    puzzleConfig = GAME_CONFIG.puzzles.testBay,
   }) {
     if (
       !timeControlPanel ||
@@ -70,9 +77,11 @@ export class PlayingState {
     this.playingScreen = playingScreen;
     this.player = player;
     this.timeControlPanel = timeControlPanel;
+    this.puzzleConfig = puzzleConfig;
     this.physicsSystem = new PhysicsSystem();
     this.timeObjectsById = new Map();
     this.timeObjects = this.createTimeObjects(timeOffsetSystem);
+    this.puzzleSystem = this.createPuzzleSystem(puzzleConfig);
     this.selectedTimeObject = null;
     this.isAdjustingTimeOffset = false;
     this.triggerSystem = new TriggerSystem();
@@ -105,11 +114,11 @@ export class PlayingState {
   }
 
   connectTriggers(triggerConfig) {
-    const door = this.timeObjectsById.get(triggerConfig.manualSwitch.targetObjectId);
+    const manualTarget = this.timeObjectsById.get(triggerConfig.manualSwitch.targetObjectId);
     const platform = this.timeObjectsById.get(triggerConfig.pressureSwitch.targetObjectId);
     const indicator = this.timeObjectsById.get(triggerConfig.delayedActivation.targetObjectId);
     if (
-      typeof door?.setTriggeredOpen !== "function" ||
+      typeof manualTarget?.setTriggeredActive !== "function" ||
       typeof platform?.setMotionPaused !== "function" ||
       typeof indicator?.setTriggeredActive !== "function"
     ) {
@@ -125,7 +134,7 @@ export class PlayingState {
     });
 
     this.triggerSystem.connect(this.manualSwitch.id, ({ active }) => {
-      door.setTriggeredOpen(active);
+      manualTarget.setTriggeredActive(active);
       this.refreshColliders();
       this.objectiveConditions.manual = active;
       if (active) {
@@ -137,8 +146,8 @@ export class PlayingState {
       this.updateObjectiveTrigger();
       this.timeControlPanel.announce(
         active
-          ? "Manual switch active. Exit door opened; the indicator will activate after a delay."
-          : "Manual switch inactive. Exit door returned to its timed schedule.",
+          ? "Platform switch active. The delayed platform is powered; indicator activation is scheduled."
+          : "Platform switch inactive. The platform is on standby.",
       );
     });
     this.triggerSystem.connect(this.pressureSwitch.id, ({ active }) => {
@@ -154,7 +163,7 @@ export class PlayingState {
     });
     this.triggerSystem.connect(this.manualSwitchProximity.id, ({ active }) => {
       if (active) {
-        this.timeControlPanel.announce("Manual door switch in range. Press E to toggle it.");
+        this.timeControlPanel.announce("Platform activation switch in range. Press E to toggle it.");
       }
     });
     this.triggerSystem.connect(triggerConfig.delayedActivation.id, () => {
@@ -165,6 +174,60 @@ export class PlayingState {
     });
   }
 
+  createPuzzleSystem(puzzleConfig) {
+    const platform = this.timeObjectsById.get(puzzleConfig.platformId);
+    const door = this.timeObjectsById.get(puzzleConfig.doorId);
+    if (
+      typeof platform?.setTriggeredActive !== "function" ||
+      typeof door?.setPuzzleLocked !== "function" ||
+      !Array.isArray(puzzleConfig.objectives)
+    ) {
+      throw new TypeError("Puzzle configuration must reference a controllable platform and locked door.");
+    }
+
+    const conditions = {
+      "platform-activated": () => platform.isTriggeredActive,
+      "platform-door-synchronized": () => this.isPuzzleSynchronizationValid(),
+    };
+    const objectives = puzzleConfig.objectives.map(({ id, name, condition }) => {
+      const validate = conditions[condition];
+      if (typeof validate !== "function") {
+        throw new TypeError(`Unsupported puzzle objective condition "${condition}".`);
+      }
+      return { id, name, validate };
+    });
+
+    door.setPuzzleLocked(true);
+    return new PuzzleSystem({
+      objectives,
+      onObjectiveComplete: (status, objectiveId) => {
+        const objective = status.objectives.find(({ id }) => id === objectiveId);
+        this.timeControlPanel.announce(`${objective.name} / OBJECTIVE COMPLETE.`);
+        if (status.isComplete) {
+          door.setPuzzleLocked(false);
+          this.refreshColliders();
+          this.timeControlPanel.announce("Synchronization successful. Exit gate unlocked.");
+        }
+      },
+    });
+  }
+
+  isPuzzleSynchronizationValid() {
+    const { platformId, doorId, platformTargetY, platformPositionTolerance,
+      synchronizationToleranceSeconds } = this.puzzleConfig;
+    const platform = this.timeObjectsById.get(platformId);
+    const door = this.timeObjectsById.get(doorId);
+    return (
+      platform.isTriggeredActive &&
+      isWithinTolerance(platform.y, platformTargetY, platformPositionTolerance) &&
+      door.isScheduledOpen &&
+      areObjectsSynchronized(
+        [platform, door],
+        synchronizationToleranceSeconds,
+      )
+    );
+  }
+
   updateObjectiveTrigger() {
     if (this.objectiveTrigger.update(this.objectiveConditions)) {
       this.triggerSystem.emit(this.objectiveTrigger.id, { active: true });
@@ -173,8 +236,10 @@ export class PlayingState {
 
   createTimeObjects(timeOffsetSystem) {
     const settings = GAME_CONFIG.timeObjects;
+    const puzzleConfig = this.puzzleConfig;
     const support = FACILITY_LAYOUT.platformSupport;
     const platforms = FACILITY_LAYOUT.platforms.map((platform, index) => {
+      const isPuzzlePlatform = platform.id === puzzleConfig.platformId;
       const object = new TimePlatform({
         ...platform,
         displayName: platform.label,
@@ -183,8 +248,13 @@ export class PlayingState {
         height: FACILITY_LAYOUT.platformSurfaceHeight,
         axis: "y",
         movementDistance: settings.platformMovementDistance,
-        movementDuration: settings.platformMovementDuration,
-        waitingDuration: settings.platformWaitingDuration,
+        movementDuration: isPuzzlePlatform
+          ? puzzleConfig.platformMovementDuration
+          : settings.platformMovementDuration,
+        waitingDuration: isPuzzlePlatform
+          ? puzzleConfig.platformWaitingDuration
+          : settings.platformWaitingDuration,
+        startActivated: !isPuzzlePlatform,
         supports: [
           {
             id: `${platform.id}-left-support`,
@@ -213,9 +283,10 @@ export class PlayingState {
       timeOffsetSystem,
       ...doorLayout,
       timeOffset: settings.doorTimeOffset,
-      activationDelay: settings.doorActivationDelay,
-      activationDuration: settings.doorActivationDuration,
-      deactivationDelay: settings.doorDeactivationDelay,
+      activationDelay: puzzleConfig.doorActivationDelay,
+      activationDuration: puzzleConfig.doorActivationDuration,
+      deactivationDelay: puzzleConfig.doorDeactivationDelay,
+      puzzleLocked: doorLayout.id === puzzleConfig.doorId,
     });
     const obstacle = new TimeMovingObstacle({
       id: "moving-obstacle",
@@ -389,6 +460,10 @@ export class PlayingState {
       });
     }
     this.delayedActivation.update(deltaTime);
+    this.puzzleSystem.update({
+      platform: this.timeObjectsById.get(this.puzzleConfig.platformId),
+      door: this.timeObjectsById.get(this.puzzleConfig.doorId),
+    });
   }
 
   getNearestTimeObject() {
@@ -507,6 +582,12 @@ export class PlayingState {
     this.pressureSwitch.render(renderer, {
       nearby: pressureDistance <= GAME_CONFIG.timeOffsetControl.interactionRange,
     });
+    drawPuzzleStatus(
+      renderer,
+      this.puzzleSystem.getStatus(),
+      this.puzzleConfig.synchronizationToleranceSeconds,
+      this.isPuzzleSynchronizationValid(),
+    );
     this.player.render(renderer);
     if (this.objectiveTrigger.isComplete) {
       renderer.drawText(
