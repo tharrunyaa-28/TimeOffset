@@ -91,7 +91,7 @@
 - [x] Suspend player movement input while adjusting and keep other object timelines independent.
 - [x] Test selection, adjustment limits, reset, confirmation, UI values/colors, and independent timelines; update README and instructions.
 - [x] Verify keyboard and mouse controls and browser console.
-- [ ] Commit and push Phase 09 to `origin/main`; stop before Phase 10.
+- [x] Commit and push Phase 09 to `origin/main`; stop before Phase 10.
 
 ## Later phases
 
