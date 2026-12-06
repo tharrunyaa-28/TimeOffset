@@ -93,8 +93,18 @@
 - [x] Verify keyboard and mouse controls and browser console.
 - [x] Commit and push Phase 09 to `origin/main`; stop before Phase 10.
 
+## Phase 10 — Switches, Triggers and Interactions
+
+- [x] Add reusable cooldown-protected manual switches and overlap-driven pressure switches with clear active/inactive rendering.
+- [x] Add reusable proximity, cancellable timed-activation, deterministic event-dispatch, and all/any objective triggers.
+- [x] Connect the manual switch to the exit door and delayed indicator; connect the pressure switch to pause/resume a platform's local timeline.
+- [x] Add edge-triggered switch/proximity events, an interaction cooldown, nearby prompts, and a dual-condition test-bay objective.
+- [x] Keep trigger coordinates, target IDs, cooldowns, delays, and objective conditions configurable for the test bay.
+- [x] Test switch state transitions, cooldowns, proximity entry/exit, delayed cancellation, objective conditions, event ordering, collision updates, and timeline pause/resume.
+- [x] Verify the manual switch prompt, door control, delayed indicator, and browser console; cover pressure/objective integration with automated tests.
+- [x] Commit and push Phase 10 to `origin/main`; stop before Phase 11.
+
 ## Later phases
 
-Switch interactions/triggers and playable levels have not been implemented yet.
-Wait for explicit phase
+Playable levels have not been implemented yet. Wait for explicit phase
 instructions before adding later-phase gameplay.
