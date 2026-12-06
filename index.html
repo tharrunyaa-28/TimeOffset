@@ -78,6 +78,9 @@
             <button class="button button-secondary" id="free-play-button" type="button">
               FREE PLAY / TEST BAY
             </button>
+            <button class="button button-secondary" id="level-select-button" type="button" aria-controls="level-select-screen">
+              LEVEL SELECT
+            </button>
             <button
               class="button button-secondary"
               id="instructions-button"
@@ -85,6 +88,9 @@
               aria-controls="instructions-screen"
             >
               INSTRUCTIONS
+            </button>
+            <button class="button button-secondary" id="game-over-button" type="button" aria-controls="game-over-screen">
+              GAME OVER
             </button>
           </div>
 
@@ -173,11 +179,74 @@
               <button class="button button-primary" id="level-complete-restart-button" type="button">
                 REPLAY LEVEL
               </button>
+              <button class="button button-primary" id="level-complete-next-button" type="button">
+                NEXT LEVEL
+              </button>
               <button class="button button-secondary" id="level-complete-title-button" type="button">
                 BACK TO TITLE
               </button>
             </div>
           </section>
+        </section>
+
+        <section
+          class="navigation-screen"
+          id="level-select-screen"
+          aria-labelledby="level-select-heading"
+          hidden
+        >
+          <p class="panel-label">PROGRESS / LEVEL SELECT</p>
+          <h2 id="level-select-heading">SELECT A LEVEL</h2>
+          <div class="level-select-grid" id="level-select-grid"></div>
+          <button class="button button-secondary" id="level-select-back-button" type="button">
+            ← BACK TO TITLE
+          </button>
+        </section>
+
+        <section
+          class="navigation-screen"
+          id="paused-screen"
+          aria-labelledby="paused-heading"
+          hidden
+        >
+          <p class="panel-label">SIMULATION / HELD</p>
+          <h2 id="paused-heading">GAME PAUSED</h2>
+          <p>All timelines and the timer are stopped.</p>
+          <div class="level-complete-actions">
+            <button class="button button-primary" id="paused-resume-button" type="button">RESUME</button>
+            <button class="button button-secondary" id="paused-restart-button" type="button">RESTART</button>
+            <button class="button button-secondary" id="paused-title-button" type="button">MAIN MENU</button>
+          </div>
+        </section>
+
+        <section
+          class="navigation-screen"
+          id="game-over-screen"
+          aria-labelledby="game-over-heading"
+          hidden
+        >
+          <p class="panel-label">SYSTEM STATUS / RECOVERY READY</p>
+          <h2 id="game-over-heading">GAME OVER</h2>
+          <p>No automatic failure trigger is active. Retry the current puzzle or return to the menu.</p>
+          <div class="level-complete-actions">
+            <button class="button button-primary" id="game-over-retry-button" type="button">RETRY</button>
+            <button class="button button-secondary" id="game-over-title-button" type="button">MAIN MENU</button>
+          </div>
+        </section>
+
+        <section
+          class="navigation-screen"
+          id="game-complete-screen"
+          aria-labelledby="game-complete-heading"
+          hidden
+        >
+          <p class="panel-label">FINAL CORE / STABLE</p>
+          <h2 id="game-complete-heading">GAME COMPLETE</h2>
+          <p>You stabilized every timeline and completed all five levels.</p>
+          <div class="level-complete-actions">
+            <button class="button button-primary" id="game-complete-replay-button" type="button">REPLAY LEVEL 5</button>
+            <button class="button button-secondary" id="game-complete-title-button" type="button">MAIN MENU</button>
+          </div>
         </section>
 
         <section

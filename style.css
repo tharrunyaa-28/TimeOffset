@@ -112,7 +112,8 @@ button {
 
 .title-screen,
 .instructions-screen,
-.playing-screen {
+.playing-screen,
+.navigation-screen {
   position: absolute;
   inset: 0;
   display: flex;
@@ -125,7 +126,8 @@ button {
 
 .title-screen[hidden],
 .instructions-screen[hidden],
-.playing-screen[hidden] {
+.playing-screen[hidden],
+.navigation-screen[hidden] {
   display: none;
 }
 
@@ -476,6 +478,53 @@ h1 span {
   margin-top: 12px;
 }
 
+.navigation-screen {
+  z-index: 8;
+  background: rgb(9 17 26 / 97%);
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.navigation-screen h2 {
+  margin: 0;
+  color: #f1f3f8;
+  font-family: "Arial Narrow", Impact, sans-serif;
+  font-size: clamp(24px, 4vw, 42px);
+  letter-spacing: 0.08em;
+}
+
+.navigation-screen > p:not(.panel-label) {
+  max-width: 520px;
+  margin: 0;
+  color: #c4cede;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.navigation-screen .panel-label {
+  margin: 0;
+  color: var(--accent);
+}
+
+.level-select-grid {
+  display: grid;
+  width: min(760px, 100%);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.level-select-grid .button {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+
+.level-select-grid .button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+  transform: none;
+}
+
 .frame-coordinate {
   position: absolute;
   margin: 0;
@@ -732,6 +781,10 @@ h1 span {
 
   .level-complete-panel > p:not(.panel-label) {
     font-size: 9px;
+  }
+
+  .level-select-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .coordinate-top {

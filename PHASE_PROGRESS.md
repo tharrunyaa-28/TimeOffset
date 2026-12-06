@@ -203,7 +203,20 @@
 - [ ] Complete a hands-on manual playthrough of all five levels.
 - [ ] Commit Phase 16 and push to `origin/main`.
 
+## Phase 17 — Game States and Navigation
+
+- [x] Add persistent level unlock and completion progress through local storage.
+- [x] Add Main Menu, Level Select, Instructions, Playing, Paused, Level Complete,
+  Game Over, and Game Complete navigation states.
+- [x] Add level-select lock/completion indicators and replay access.
+- [x] Add pause/resume, restart, menu return, and nonautomatic Game Over actions.
+- [x] Add next-level navigation after completion and final Level 5 completion.
+- [x] Add automated coverage for progress persistence and navigation state switching.
+- [x] Run browser navigation verification for Level Select, Instructions,
+  Game Over, Level 1, pause/resume, restart, and Main Menu return.
+- [ ] Commit and push Phase 17 to `origin/main`.
+
 ## Later phases
 
-Game states and navigation (Phase 17) and later requested phases remain
+Audio and visual polish (Phase 18) and later requested phases remain
 unimplemented. Do not start them until explicitly requested.

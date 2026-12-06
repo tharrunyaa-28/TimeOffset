@@ -76,6 +76,7 @@ export class PlayingState {
     levelCompleteCopy = null,
     triggerConfig = null,
     puzzleConfig = null,
+    onLevelComplete = null,
   }) {
     if (
       !timeControlPanel ||
@@ -127,6 +128,8 @@ export class PlayingState {
     this.levelCompleteScreen = levelCompleteScreen;
     this.levelCompleteRestartButton = levelCompleteRestartButton;
     this.levelCompleteCopy = levelCompleteCopy;
+    this.onLevelComplete =
+      typeof onLevelComplete === "function" ? onLevelComplete : null;
     this.puzzleConfig = puzzleConfig ?? levelConfig?.puzzle ?? GAME_CONFIG.puzzles.testBay;
     triggerConfig ??= levelConfig
       ? levelConfig.manualSwitches
@@ -1257,6 +1260,7 @@ export class PlayingState {
     this.levelCompleteRestartButton.focus();
     this.hud?.announce(`${this.levelConfig?.label ?? "Level"} complete. The exit is reached.`);
     this.updateHud();
+    this.onLevelComplete?.({ levelConfig: this.levelConfig, state: this });
     return true;
   }
 

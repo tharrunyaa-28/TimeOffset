@@ -18,6 +18,7 @@ const tutorialStepLabel = document.querySelector("#tutorial-step-label");
 const tutorialMessage = document.querySelector("#tutorial-message");
 const levelCompleteScreen = document.querySelector("#level-complete-screen");
 const levelCompleteRestartButton = document.querySelector("#level-complete-restart-button");
+const levelCompleteNextButton = document.querySelector("#level-complete-next-button");
 const levelCompleteTitleButton = document.querySelector("#level-complete-title-button");
 const levelCompleteCopy = {
   label: document.querySelector("#level-complete-label"),
@@ -30,6 +31,21 @@ const playingSectorLabel = document.querySelector("#playing-sector-label");
 const playingHeading = document.querySelector("#playing-heading");
 const playingBackButton = document.querySelector("#playing-back-button");
 const status = document.querySelector("#screen-message");
+const levelSelectButton = document.querySelector("#level-select-button");
+const levelSelectScreen = document.querySelector("#level-select-screen");
+const levelSelectGrid = document.querySelector("#level-select-grid");
+const levelSelectBackButton = document.querySelector("#level-select-back-button");
+const pausedScreen = document.querySelector("#paused-screen");
+const pausedResumeButton = document.querySelector("#paused-resume-button");
+const pausedRestartButton = document.querySelector("#paused-restart-button");
+const pausedTitleButton = document.querySelector("#paused-title-button");
+const gameOverButton = document.querySelector("#game-over-button");
+const gameOverScreen = document.querySelector("#game-over-screen");
+const gameOverRetryButton = document.querySelector("#game-over-retry-button");
+const gameOverTitleButton = document.querySelector("#game-over-title-button");
+const gameCompleteScreen = document.querySelector("#game-complete-screen");
+const gameCompleteReplayButton = document.querySelector("#game-complete-replay-button");
+const gameCompleteTitleButton = document.querySelector("#game-complete-title-button");
 const gameHUDElements = {
   root: document.querySelector("#game-hud"),
   levelName: document.querySelector("#hud-level-name"),
@@ -73,6 +89,7 @@ if (
   !(tutorialMessage instanceof HTMLElement) ||
   !(levelCompleteScreen instanceof HTMLElement) ||
   !(levelCompleteRestartButton instanceof HTMLButtonElement) ||
+  !(levelCompleteNextButton instanceof HTMLButtonElement) ||
   !(levelCompleteTitleButton instanceof HTMLButtonElement) ||
   Object.values(levelCompleteCopy).some((element) => !(element instanceof HTMLElement)) ||
   !(titleScreen instanceof HTMLElement) ||
@@ -81,6 +98,21 @@ if (
   !(playingHeading instanceof HTMLElement) ||
   !(playingBackButton instanceof HTMLButtonElement) ||
   !(status instanceof HTMLElement) ||
+  !(levelSelectButton instanceof HTMLButtonElement) ||
+  !(levelSelectScreen instanceof HTMLElement) ||
+  !(levelSelectGrid instanceof HTMLElement) ||
+  !(levelSelectBackButton instanceof HTMLButtonElement) ||
+  !(pausedScreen instanceof HTMLElement) ||
+  !(pausedResumeButton instanceof HTMLButtonElement) ||
+  !(pausedRestartButton instanceof HTMLButtonElement) ||
+  !(pausedTitleButton instanceof HTMLButtonElement) ||
+  !(gameOverButton instanceof HTMLButtonElement) ||
+  !(gameOverScreen instanceof HTMLElement) ||
+  !(gameOverRetryButton instanceof HTMLButtonElement) ||
+  !(gameOverTitleButton instanceof HTMLButtonElement) ||
+  !(gameCompleteScreen instanceof HTMLElement) ||
+  !(gameCompleteReplayButton instanceof HTMLButtonElement) ||
+  !(gameCompleteTitleButton instanceof HTMLButtonElement) ||
   Object.entries(gameHUDElements).some(([name, element]) =>
     name.endsWith("Button")
       ? !(element instanceof HTMLButtonElement)
@@ -107,6 +139,7 @@ const game = new Game({
   tutorialMessage,
   levelCompleteScreen,
   levelCompleteRestartButton,
+  levelCompleteNextButton,
   levelCompleteTitleButton,
   levelCompleteCopy,
   titleScreen,
@@ -115,6 +148,21 @@ const game = new Game({
   playingHeading,
   playingBackButton,
   status,
+  levelSelectButton,
+  levelSelectScreen,
+  levelSelectGrid,
+  levelSelectBackButton,
+  pausedScreen,
+  pausedResumeButton,
+  pausedRestartButton,
+  pausedTitleButton,
+  gameOverButton,
+  gameOverScreen,
+  gameOverRetryButton,
+  gameOverTitleButton,
+  gameCompleteScreen,
+  gameCompleteReplayButton,
+  gameCompleteTitleButton,
   timeControlPanel,
   hud,
 });

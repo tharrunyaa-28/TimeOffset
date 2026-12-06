@@ -96,6 +96,16 @@ two independent hazards. Each level has its own layout, palette, timing
 configuration, objective sequence, restart behavior, and completion screen.
 All five levels and Free Play can be opened from the title screen.
 
+Phase 17 adds centralized navigation states and persistent level unlocks.
+The title screen provides Main Menu, Level Select, Instructions, and an
+explicit Game Over screen. Level Select disables levels that have not been
+unlocked yet. Completing a level unlocks the next level and saves progress in
+browser local storage; completed levels remain replayable. Pause stops
+simulation, HUD timers, and timeline updates, and provides resume, restart,
+and main-menu actions. Completing Level 5 opens the final Game Complete state.
+The Game Over state is available through its menu button and does not fire
+automatically.
+
 ## Objective and time mechanic
 
 Solve single-screen puzzles by changing when time-controlled objects move or
@@ -150,6 +160,10 @@ status from the playing state.
 - **Sweeping hazard** — avoid its amber warning and red active window. Contact
   safely recalls the player and resets the active puzzle for another attempt.
 - **Pause / Resume** — freeze or resume simulation with the HUD button.
+- **Level Select** — choose an unlocked level or replay a completed level.
+- **Pause menu** — resume, restart, or return to the Main Menu.
+- **Game Over** — open the nonautomatic recovery screen, retry the last playing
+  state, or return to the Main Menu.
 - **Restart** — reset the player, puzzle objects, objectives, elapsed timer,
   and score with the HUD button.
 - **Level completion** — reach the marked exit after completing all objectives
@@ -210,7 +224,8 @@ Open `http://localhost:8000/`. The project has no dependency-install step.
 - `src/config.js` — logical Canvas dimensions, controls, loop, time-transition,
   and visual configuration
 - `src/core/` — delta-time animation loop, keyboard/pointer input, responsive
-  Canvas renderer and drawing helpers, state transitions, and cached image/audio loading
+  Canvas renderer and drawing helpers, state transitions, progress persistence,
+  and cached image/audio loading
 - `src/entities/` — the player, interactive manual/pressure switches, and
   reusable time-controlled platforms, doors, obstacles, hazards, switches, and
   indicators
