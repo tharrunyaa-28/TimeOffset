@@ -118,6 +118,19 @@ export const GAME_CONFIG = Object.freeze({
       deactivationDelay: 2.5,
     }),
   }),
+  hud: Object.freeze({
+    levelLabel: "SYNCHRONIZATION TEST BAY",
+    timer: Object.freeze({
+      mode: "elapsed",
+      timeLimitSeconds: null,
+    }),
+    scoring: Object.freeze({
+      objectivePoints: 250,
+      completionBonus: 500,
+      timeBonusParSeconds: 180,
+      timeBonusPointsPerSecond: 5,
+    }),
+  }),
   controls: Object.freeze({
     moveLeft: Object.freeze(["a", "ArrowLeft"]),
     moveRight: Object.freeze(["d", "ArrowRight"]),

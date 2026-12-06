@@ -117,6 +117,38 @@ test("reset restores original speed and offset without a timeline jump", () => {
   assert.equal(reset.effectiveTime, 8.75);
 });
 
+test("resetAll restarts the shared clock and restores every object's base timeline", () => {
+  const system = new TimeOffsetSystem();
+  system.registerObject("advanced", {
+    baseTimeline: 3,
+    timeOffset: -2,
+    timeSpeed: 1.5,
+  });
+  system.registerObject("paused", {
+    baseTimeline: 1,
+    timeOffset: 4,
+  });
+  system.update(5);
+  system.setOffset("advanced", 8, { duration: 1 });
+  system.pause("paused");
+  system.setOffset("paused", -6);
+
+  assert.equal(system.resetAll(), 0);
+  assert.deepEqual(
+    system.getObjects().map(({ effectiveTime, timeOffset, timeSpeed, paused, isTransitioning }) => ({
+      effectiveTime,
+      timeOffset,
+      timeSpeed,
+      paused,
+      isTransitioning,
+    })),
+    [
+      { effectiveTime: 1, timeOffset: -2, timeSpeed: 1.5, paused: false, isTransitioning: false },
+      { effectiveTime: 5, timeOffset: 4, timeSpeed: 1, paused: false, isTransitioning: false },
+    ],
+  );
+});
+
 test("synchronization aligns effective times without changing global time", () => {
   const system = new TimeOffsetSystem();
   system.registerObject("first");
@@ -227,6 +259,22 @@ test("Game starts the shared time clock only while playing and exposes it to sta
   assert.equal(game.stateContext.timeOffsetSystem, game.timeOffsetSystem);
   assert.equal(observedContext.deltaTime, 0.25);
   assert.equal(observedContext.timeOffsetSystem, game.timeOffsetSystem);
+
+  let objectUpdates = 0;
+  game.playingState = {
+    isPaused: true,
+    updateTimeObjects() {
+      objectUpdates += 1;
+    },
+  };
+  game.update(0.25);
+  assert.equal(game.timeOffsetSystem.globalTime, 0.25);
+  assert.equal(objectUpdates, 0);
+
+  game.playingState.isPaused = false;
+  game.update(0.25);
+  assert.equal(game.timeOffsetSystem.globalTime, 0.5);
+  assert.equal(objectUpdates, 1);
   assert.deepEqual(
     TIME_OFFSET_DEMO_STREAMS.map(({ id }) => game.timeOffsetSystem.getObject(id).timeOffset),
     [-2, 0, 2],

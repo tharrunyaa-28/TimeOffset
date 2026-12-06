@@ -141,9 +141,11 @@
             device still provides proximity feedback.
           </p>
           <p class="phase-note">
-            Phase 12 adds a moving, independently timed hazard. Its amber warning
-            precedes the red danger window. On contact, you are safely recalled
-            and the puzzle circuit resets; there is no automatic Game Over.
+            A moving, independently timed hazard gives an amber warning before
+            its red danger window. Contact safely recalls you and resets the
+            puzzle circuit; there is no automatic Game Over. The live HUD below
+            the arena tracks elapsed time, score, objective progress, and
+            synchronization. Use its controls to pause, resume, or restart.
             The synchronization puzzle uses a 0.25 second tolerance and a locked exit.
           </p>
           <p class="phase-note">
@@ -162,9 +164,88 @@
         <p class="frame-coordinate coordinate-bottom">1280 × 720 <span>·</span> G0525</p>
       </section>
 
+      <section
+        class="game-hud"
+        id="game-hud"
+        aria-label="Gameplay status"
+        hidden
+      >
+        <header class="game-hud-header">
+          <div>
+            <p class="panel-label">LIVE FACILITY STATUS</p>
+            <p class="game-hud-level">
+              <span>LEVEL /</span>
+              <strong id="hud-level-name"></strong>
+            </p>
+          </div>
+          <div class="game-hud-controls">
+            <button
+              class="game-hud-button"
+              id="hud-restart-button"
+              type="button"
+              aria-label="Restart current level"
+            >
+              RESTART
+            </button>
+            <button
+              class="game-hud-button"
+              id="hud-pause-button"
+              type="button"
+              aria-label="Pause or resume the game"
+              aria-pressed="false"
+            >
+              PAUSE
+            </button>
+          </div>
+        </header>
+        <p class="game-hud-pause-status" id="hud-pause-status" role="status" hidden>
+          GAME PAUSED / PRESS RESUME TO CONTINUE
+        </p>
+        <div class="game-hud-metrics">
+          <div class="game-hud-metric">
+            <span id="hud-timer-label"></span>
+            <strong id="hud-timer-value">00:00</strong>
+          </div>
+          <div class="game-hud-metric">
+            <span>SCORE</span>
+            <strong id="hud-score-value">0</strong>
+          </div>
+          <div class="game-hud-metric">
+            <span>PLAYER STATUS</span>
+            <strong id="hud-player-status">IDLE</strong>
+          </div>
+          <div class="game-hud-metric">
+            <span>SELECTED OBJECT</span>
+            <strong id="hud-selected-object">NONE</strong>
+            <small id="hud-selected-offset">N/A</small>
+          </div>
+          <div class="game-hud-metric">
+            <span>OBJECTIVES</span>
+            <strong id="hud-objective-count">0 / 0</strong>
+            <progress
+              class="game-hud-progress"
+              id="hud-objective-progress"
+              max="1"
+              value="0"
+              aria-label="Completed puzzle objectives"
+            ></progress>
+          </div>
+          <div class="game-hud-metric">
+            <span>SYNCHRONIZATION</span>
+            <strong id="hud-synchronization-status" data-state="waiting">WAITING</strong>
+          </div>
+        </div>
+        <p
+          class="visually-hidden"
+          id="hud-announcement"
+          role="status"
+          aria-live="polite"
+        ></p>
+      </section>
+
       <footer class="footer">
         <span>TIME OFFSET <span class="footer-separator">/</span> G0525</span>
-        <span>PUZZLE <span class="footer-separator">/</span> PHASE 12</span>
+        <span>PUZZLE <span class="footer-separator">/</span> PHASE 13</span>
       </footer>
     </main>
   </body>

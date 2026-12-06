@@ -23,6 +23,7 @@ export class Game {
     playingBackButton,
     status,
     timeControlPanel,
+    hud = null,
   }) {
     if (
       !timeControlPanel ||
@@ -31,6 +32,15 @@ export class Game {
       typeof timeControlPanel.hide !== "function"
     ) {
       throw new TypeError("Game requires a time-control panel.");
+    }
+    if (
+      hud !== null &&
+      (!hud ||
+        typeof hud.attach !== "function" ||
+        typeof hud.detach !== "function" ||
+        typeof hud.show !== "function")
+    ) {
+      throw new TypeError("Game requires a valid game HUD when one is provided.");
     }
 
     this.canvas = canvas;
@@ -43,6 +53,7 @@ export class Game {
     this.playingBackButton = playingBackButton;
     this.status = status;
     this.timeControlPanel = timeControlPanel;
+    this.hud = hud;
     this.assetManager = new AssetManager();
     this.inputManager = new InputManager({ canvas });
     this.stateManager = new StateManager();
@@ -64,6 +75,8 @@ export class Game {
     this.onOpenInstructions = this.onOpenInstructions.bind(this);
     this.onCloseInstructions = this.onCloseInstructions.bind(this);
     this.onReturnToTitle = this.onReturnToTitle.bind(this);
+    this.onRestartLevel = this.onRestartLevel.bind(this);
+    this.onTogglePause = this.onTogglePause.bind(this);
     this.onResize = this.onResize.bind(this);
     this.update = this.update.bind(this);
     this.render = this.render.bind(this);
@@ -93,6 +106,7 @@ export class Game {
         player: this.player,
         timeOffsetSystem: this.timeOffsetSystem,
         timeControlPanel: this.timeControlPanel,
+        hud: this.hud,
       });
       this.stateManager.register("playing", this.playingState);
       this.gameLoop = new GameLoop({
@@ -108,6 +122,10 @@ export class Game {
     this.instructionsButton.addEventListener("click", this.onOpenInstructions);
     this.instructionsBackButton.addEventListener("click", this.onCloseInstructions);
     this.playingBackButton.addEventListener("click", this.onReturnToTitle);
+    this.hud?.attach({
+      onRestart: this.onRestartLevel,
+      onTogglePause: this.onTogglePause,
+    });
     this.instructionsScreen.hidden = true;
     if (!this.stateManager.currentState) {
       this.stateManager.change("title", this.stateContext);
@@ -139,12 +157,23 @@ export class Game {
     this.startButton.focus();
   }
 
+  onRestartLevel() {
+    this.playingState?.restartLevel();
+  }
+
+  onTogglePause() {
+    this.playingState?.togglePause();
+  }
+
   onResize() {
     this.renderer.resize();
   }
 
   update(deltaTime) {
-    if (this.stateManager.currentName === "playing") {
+    if (
+      this.stateManager.currentName === "playing" &&
+      !this.playingState?.isPaused
+    ) {
       this.timeOffsetSystem.update(deltaTime);
       this.playingState?.updateTimeObjects();
     }
@@ -178,6 +207,7 @@ export class Game {
     this.instructionsButton.removeEventListener("click", this.onOpenInstructions);
     this.instructionsBackButton.removeEventListener("click", this.onCloseInstructions);
     this.playingBackButton.removeEventListener("click", this.onReturnToTitle);
+    this.hud?.detach();
     this.isInitialized = false;
     return true;
   }

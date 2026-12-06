@@ -31,6 +31,24 @@ export class Player {
     this.interactionColor = GAME_CONFIG.colors.green;
   }
 
+  reset() {
+    this.x = GAME_CONFIG.player.startX;
+    this.y = GAME_CONFIG.player.floorY - this.height;
+    this.velocityX = 0;
+    this.velocityY = 0;
+    this.facing = 1;
+    this.state = "idle";
+    this.isGrounded = true;
+    this.groundPlatformId = null;
+    this.respawnCount = 0;
+    this.respawnFeedbackTime = 0;
+    this.animationTime = 0;
+    this.interactionMessage = "";
+    this.interactionFeedbackTime = 0;
+    this.deviceActiveTime = 0;
+    this.interactionColor = GAME_CONFIG.colors.green;
+  }
+
   update(deltaTime, input, physicsSystem, colliders) {
     const controls = GAME_CONFIG.controls;
     const movingLeft = hasKey(input, controls.moveLeft, "isKeyDown");

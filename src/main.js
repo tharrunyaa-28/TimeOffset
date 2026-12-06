@@ -1,4 +1,5 @@
 import { Game } from "./game.js";
+import { GameHUD } from "./ui/game-hud.js";
 import { TimeControlPanel } from "./ui/time-control-panel.js";
 
 const canvas = document.querySelector("#game-canvas");
@@ -10,6 +11,23 @@ const titleScreen = document.querySelector("#title-screen");
 const playingScreen = document.querySelector("#playing-screen");
 const playingBackButton = document.querySelector("#playing-back-button");
 const status = document.querySelector("#screen-message");
+const gameHUDElements = {
+  root: document.querySelector("#game-hud"),
+  levelName: document.querySelector("#hud-level-name"),
+  timerLabel: document.querySelector("#hud-timer-label"),
+  timerValue: document.querySelector("#hud-timer-value"),
+  scoreValue: document.querySelector("#hud-score-value"),
+  playerStatus: document.querySelector("#hud-player-status"),
+  selectedObject: document.querySelector("#hud-selected-object"),
+  selectedOffset: document.querySelector("#hud-selected-offset"),
+  objectiveCount: document.querySelector("#hud-objective-count"),
+  objectiveProgress: document.querySelector("#hud-objective-progress"),
+  synchronizationStatus: document.querySelector("#hud-synchronization-status"),
+  pauseStatus: document.querySelector("#hud-pause-status"),
+  announcement: document.querySelector("#hud-announcement"),
+  restartButton: document.querySelector("#hud-restart-button"),
+  pauseButton: document.querySelector("#hud-pause-button"),
+};
 const timeControlPanelElements = {
   root: document.querySelector("#time-control-panel"),
   objectName: document.querySelector("#time-control-heading"),
@@ -31,6 +49,11 @@ if (
   !(playingScreen instanceof HTMLElement) ||
   !(playingBackButton instanceof HTMLButtonElement) ||
   !(status instanceof HTMLElement) ||
+  Object.entries(gameHUDElements).some(([name, element]) =>
+    name.endsWith("Button")
+      ? !(element instanceof HTMLButtonElement)
+      : !(element instanceof HTMLElement),
+  ) ||
   Object.values(timeControlPanelElements).some(
     (element) => !(element instanceof HTMLElement),
   )
@@ -39,6 +62,7 @@ if (
 }
 
 const timeControlPanel = new TimeControlPanel(timeControlPanelElements);
+const hud = new GameHUD(gameHUDElements);
 const game = new Game({
   canvas,
   startButton,
@@ -50,6 +74,7 @@ const game = new Game({
   playingBackButton,
   status,
   timeControlPanel,
+  hud,
 });
 game.initialize();
 

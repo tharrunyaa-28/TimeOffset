@@ -175,6 +175,22 @@ export class TimeOffsetSystem {
     return this.setOffset(id, object.baseTimeOffset, options);
   }
 
+  resetAll() {
+    this.globalTime = 0;
+    for (const object of this.objects.values()) {
+      object.anchorGlobalTime = 0;
+      object.anchorLocalTime = object.baseTimeline;
+      object.timeOffset = object.baseTimeOffset;
+      object.targetOffset = object.baseTimeOffset;
+      object.timeSpeed = object.baseTimeSpeed;
+      object.resumeSpeed = object.baseTimeSpeed;
+      object.paused = false;
+      object.transition = null;
+      object.queuedOffset = null;
+    }
+    return this.globalTime;
+  }
+
   synchronize(ids, options = {}) {
     if (!Array.isArray(ids) || ids.length < 2 || new Set(ids).size !== ids.length) {
       throw new TypeError("Synchronizing timelines requires at least two unique object IDs.");

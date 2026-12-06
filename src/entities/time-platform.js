@@ -82,6 +82,7 @@ export class TimePlatform extends TimeControlledObject {
     this.waitingDuration = waitingDuration;
     this.motionPaused = false;
     this.isTriggeredActive = startActivated;
+    this.startActivated = startActivated;
     this.collider = {
       id: this.id,
       kind: "platform",

@@ -46,14 +46,23 @@ position while its effective time matches the door's independently scheduled
 open window. The door's 1.1-second window repeats with the platform cycle; the
 effective times must match within 0.25 seconds. The exit remains blocked until both puzzle
 objectives are complete. Activating both switches also completes the separate
-test-bay circuit objective. The five playable levels, score, timer, pause, win,
-and Game Over screen have not been implemented.
+test-bay circuit objective.
 The sweeping time hazard moves on its own timeline and displays an amber
 warning before its red active window. Jump clear or adjust its timing to avoid
 contact. A hit recalls the player to the safe spawn, resets the puzzle switches,
 platform, door offset, indicator, and objective progress, and provides a short
 recovery window. Other facility timelines continue independently; hazard
 contact does not trigger a Game Over screen.
+
+Phase 13 adds a DOM-based live gameplay HUD below the Canvas. It shows the
+current test-bay name, elapsed time, score, player status, selected object and
+offset, objective progress, and synchronization readiness. The HUD stays
+separate from world rendering and adapts to narrow screens. Its Restart control
+restores the test-bay baseline and clears the timer and score; Pause freezes
+simulation and elapsed time while keeping the HUD responsive. The test bay uses
+an elapsed timer rather than a failure countdown. Scoring awards 250 points per
+objective, a 500-point completion bonus, and 5 points per second under the
+configured 180-second par; hazard contact does not deduct points.
 
 ## Objective and planned mechanics
 
@@ -80,7 +89,9 @@ These behaviors drive the time-controlled objects and player-facing offset
 controls. In the Phase 11 test-bay puzzle, synchronization compares the
 objects' effective local times against a configurable tolerance and validates
 the platform's target position and the door's scheduled active window. Puzzle
-objective validation is handled separately from Canvas rendering.
+objective validation is handled separately from Canvas rendering. Phase 13
+keeps the gameplay HUD in accessible HTML outside the Canvas and updates its
+status from the playing state.
 
 ## Controls
 
@@ -98,6 +109,9 @@ objective validation is handled separately from Canvas rendering.
   step off to resume it only if the manual switch is active.
 - **Sweeping hazard** — avoid its amber warning and red active window. Contact
   safely recalls the player and resets the test-bay puzzle for another attempt.
+- **Pause / Resume** — freeze or resume simulation with the HUD button.
+- **Restart** — reset the player, puzzle objects, objectives, elapsed timer,
+  and score with the HUD button.
 - **Mouse click** — select any visible time-controlled object.
 - **A / Left Arrow**, **D / Right Arrow** — adjust the selected offset by
   0.25 seconds per key press while the object-control panel is active. Player
@@ -143,7 +157,7 @@ Open `http://localhost:8000/`. The project has no dependency-install step.
 
 ## Project structure
 
-- `index.html`, `style.css` — accessible title screen and responsive layout
+- `index.html`, `style.css` — accessible title screen, DOM gameplay HUD, and responsive layout
 - `src/main.js` — DOM validation and application initialization
 - `src/game.js` — game orchestration, state wiring, and lifecycle cleanup
 - `src/config.js` — logical Canvas dimensions, controls, loop, time-transition,
@@ -162,10 +176,11 @@ Open `http://localhost:8000/`. The project has no dependency-install step.
   comparisons, synchronization checks, and aggregate progress
 - `src/utils/time-patterns.js` — repeatable movement and activation cycles
 - `src/states/` — title and playing screen states
-- `src/ui/time-control-panel.js`, `src/ui/puzzle-status.js` — accessible live
-  offset/time-state display and Canvas puzzle progress feedback
+- `src/ui/time-control-panel.js`, `src/ui/puzzle-status.js`, `src/ui/game-hud.js` —
+  accessible live offset/time-state display, Canvas puzzle feedback, and DOM
+  gameplay HUD
 - `tests/` — automated Node.js architecture, timeline, timed-object, offset-control,
-  switch, trigger, and test-bay integration coverage
+  switch, trigger, HUD, scoring, pause/restart, and test-bay integration coverage
 - `package.json` — ES module configuration and built-in test command
 - `PHASE_PROGRESS.md` — implementation checklist by phase
 
@@ -193,4 +208,7 @@ behavior, synchronization tolerance and position checks, recoverable failed
 alignment, objective progress, and locked-exit collision/unlock behavior.
 Phase 12 also requires independent hazard timing and movement, visible warning
 and active states, collision response, safe respawn, puzzle reset, and a
-recovery window that prevents immediate repeat hits.
+recovery window that prevents immediate repeat hits. Phase 13 also requires
+live DOM HUD values, objective and score updates, pause/resume with frozen
+simulation and timer, restart-to-baseline behavior, responsive layout, and
+working HUD controls with no browser-console errors.

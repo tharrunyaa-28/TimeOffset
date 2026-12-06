@@ -34,7 +34,7 @@ function createInput(pressed = []) {
   };
 }
 
-function createPlayingState() {
+function createPlayingState(hud = null) {
   const messages = [];
   const timeOffsetSystem = new TimeOffsetSystem();
   const panel = {
@@ -53,6 +53,7 @@ function createPlayingState() {
     player: new Player(),
     timeOffsetSystem,
     timeControlPanel: panel,
+    hud,
   });
   return { state, messages, timeOffsetSystem };
 }
@@ -209,6 +210,7 @@ test("test-bay synchronization completes both objectives and unlocks the schedul
     platform.timeline.effectiveTime,
     timeOffsetSystem.globalTime + platform.timeline.timeOffset,
   );
+  assert.equal(state.score, GAME_CONFIG.hud.scoring.objectivePoints);
 
   timeOffsetSystem.update(0.2);
   state.updateTimeObjects();
@@ -235,8 +237,67 @@ test("test-bay synchronization completes both objectives and unlocks the schedul
     [true, true],
   );
   assert.equal(door.isPuzzleLocked, false);
+  const scoring = GAME_CONFIG.hud.scoring;
+  const expectedTimeBonus = Math.floor(
+    Math.max(0, scoring.timeBonusParSeconds - state.elapsedTime) *
+      scoring.timeBonusPointsPerSecond,
+  );
+  assert.equal(
+    state.score,
+    scoring.objectivePoints * 2 + scoring.completionBonus + expectedTimeBonus,
+  );
   assert.equal(state.colliders.some((collider) => collider.id === door.id), false);
   assert.ok(messages.some((message) => /synchronization successful.*unlocked/i.test(message)));
+});
+
+test("pause freezes the test bay and restart restores the level baseline", () => {
+  const hudUpdates = [];
+  const hud = {
+    update(status) {
+      hudUpdates.push(status);
+    },
+    announce() {},
+    show() {},
+    hide() {},
+  };
+  const { state, timeOffsetSystem } = createPlayingState(hud);
+  const manual = state.manualSwitch;
+  const platform = state.timeObjectsById.get("delayed-platform");
+  const door = state.timeObjectsById.get("exit-door");
+  state.player.x = manual.x + manual.width / 2 - state.player.width / 2;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.update(0.01, { input: createInput(["e"]) });
+  assert.equal(manual.isActive, true);
+
+  state.togglePause();
+  const pausedElapsedTime = state.elapsedTime;
+  const pausedGlobalTime = timeOffsetSystem.globalTime;
+  state.update(1, { input: createInput(["e"]) });
+  assert.equal(state.elapsedTime, pausedElapsedTime);
+  assert.equal(timeOffsetSystem.globalTime, pausedGlobalTime);
+  assert.equal(manual.isActive, true);
+  assert.equal(state.isPaused, true);
+
+  timeOffsetSystem.setOffset(door.id, -3, { duration: 0 });
+  state.elapsedTime = 42;
+  state.score = 999;
+  state.player.x = 700;
+  state.restartLevel();
+
+  assert.equal(state.isPaused, false);
+  assert.equal(state.elapsedTime, 0);
+  assert.equal(state.score, 0);
+  assert.equal(timeOffsetSystem.globalTime, 0);
+  assert.equal(state.player.x, GAME_CONFIG.player.startX);
+  assert.equal(state.player.respawnCount, 0);
+  assert.equal(manual.isActive, false);
+  assert.equal(platform.isTriggeredActive, false);
+  assert.equal(platform.timeline.paused, true);
+  assert.equal(door.isPuzzleLocked, true);
+  assert.equal(door.timeline.targetOffset, GAME_CONFIG.timeObjects.doorTimeOffset);
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 0);
+  assert.equal(hudUpdates.at(-1).isPaused, false);
+  assert.equal(hudUpdates.at(-1).score, 0);
 });
 
 test("active hazard contact safely recalls the player and resets the puzzle for recovery", () => {

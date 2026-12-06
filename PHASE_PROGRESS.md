@@ -133,8 +133,26 @@
 - [x] Run browser verification and review the complete Phase 12 diff.
 - [x] Commit and push Phase 12 to `origin/main`; verify the remote branch.
 
+## Phase 13 — HUD, Score and Timer
+
+- [x] Add an accessible DOM-based gameplay HUD outside the Canvas for level,
+  elapsed time, player status, score, selected object/offset, objectives, and
+  synchronization status.
+- [x] Add configured elapsed/countdown display modes; keep the test bay on an
+  elapsed timer with no forced failure countdown.
+- [x] Award objective points, completion bonus, and configured time bonus;
+  leave hazard failures unpenalized.
+- [x] Connect Pause/Resume to simulation and timer updates, and Restart to a
+  complete test-bay baseline reset.
+- [x] Add responsive HUD styling and automated coverage for display, timer
+  formatting, scoring, pause/resume, reset, and time-clock restoration.
+- [x] Run the complete Node.js suite and browser verification; update project
+  documentation and review the Phase 13 diff.
+- [ ] Commit and push Phase 13 to `origin/main`; verify the remote branch.
+
 ## Later phases
 
-Playable levels, score, timer, pause, completion, and Game Over navigation
-have not been implemented yet. Wait for explicit phase instructions before
+The first playable level and level-navigation flow are not implemented yet.
+The current test bay demonstrates the core puzzle and Phase 13 HUD, scoring,
+timer, pause, and restart behavior. Wait for explicit phase instructions before
 adding later-phase gameplay.

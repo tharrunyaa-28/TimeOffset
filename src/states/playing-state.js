@@ -63,6 +63,7 @@ export class PlayingState {
     player,
     timeOffsetSystem,
     timeControlPanel,
+    hud = null,
     triggerConfig = GAME_CONFIG.triggerConfigs.testBay,
     puzzleConfig = GAME_CONFIG.puzzles.testBay,
   }) {
@@ -74,11 +75,23 @@ export class PlayingState {
     ) {
       throw new TypeError("Playing state requires a time-control panel.");
     }
+    if (
+      hud !== null &&
+      (!hud ||
+        typeof hud.update !== "function" ||
+        typeof hud.announce !== "function" ||
+        typeof hud.show !== "function" ||
+        typeof hud.hide !== "function")
+    ) {
+      throw new TypeError("Playing state requires a valid game HUD when one is provided.");
+    }
 
     this.titleScreen = titleScreen;
     this.playingScreen = playingScreen;
     this.player = player;
+    this.timeOffsetSystem = timeOffsetSystem;
     this.timeControlPanel = timeControlPanel;
+    this.hud = hud;
     this.puzzleConfig = puzzleConfig;
     this.physicsSystem = new PhysicsSystem();
     this.timeObjectsById = new Map();
@@ -87,6 +100,9 @@ export class PlayingState {
     this.hazards = this.timeObjects.filter((object) => object instanceof TimeHazard);
     this.hazardRecoveryTime = 0;
     this.hazardFailureFeedbackTime = 0;
+    this.elapsedTime = 0;
+    this.score = 0;
+    this.isPaused = false;
     this.selectedTimeObject = null;
     this.isAdjustingTimeOffset = false;
     this.triggerSystem = new TriggerSystem();
@@ -207,11 +223,23 @@ export class PlayingState {
       objectives,
       onObjectiveComplete: (status, objectiveId) => {
         const objective = status.objectives.find(({ id }) => id === objectiveId);
+        const scoring = GAME_CONFIG.hud.scoring;
+        this.score += scoring.objectivePoints;
+        this.hud?.announce(`${objective.name}: +${scoring.objectivePoints} points.`);
         this.timeControlPanel.announce(`${objective.name} / OBJECTIVE COMPLETE.`);
         if (status.isComplete) {
           door.setPuzzleLocked(false);
           this.refreshColliders();
           this.timeControlPanel.announce("Synchronization successful. Exit gate unlocked.");
+          const timeBonus = Math.floor(
+            Math.max(0, scoring.timeBonusParSeconds - this.elapsedTime) *
+              scoring.timeBonusPointsPerSecond,
+          );
+          const completionAward = scoring.completionBonus + timeBonus;
+          this.score += completionAward;
+          this.hud?.announce(
+            `Puzzle complete: +${scoring.completionBonus} completion bonus and +${timeBonus} time bonus.`,
+          );
         }
       },
     });
@@ -360,10 +388,12 @@ export class PlayingState {
   }
 
   enter() {
+    this.restartLevel();
     this.titleScreen.hidden = true;
     this.playingScreen.hidden = false;
     this.playingScreen.classList.remove("time-control-active");
     this.timeControlPanel.hide();
+    this.hud?.show();
     this.playingScreen.focus({ preventScroll: true });
   }
 
@@ -372,9 +402,18 @@ export class PlayingState {
     this.isAdjustingTimeOffset = false;
     this.playingScreen.classList.remove("time-control-active");
     this.timeControlPanel.hide();
+    this.hud?.hide();
   }
 
   update(deltaTime, context) {
+    if (!Number.isFinite(deltaTime) || deltaTime < 0) {
+      throw new RangeError("Playing-state delta time must be finite and non-negative.");
+    }
+    if (this.isPaused) {
+      this.updateHud();
+      return;
+    }
+    this.elapsedTime += deltaTime;
     const input = context.input;
     this.hazardRecoveryTime = Math.max(0, this.hazardRecoveryTime - deltaTime);
     this.hazardFailureFeedbackTime = Math.max(
@@ -469,6 +508,7 @@ export class PlayingState {
       );
       if (collidedHazard) {
         this.handleHazardContact(collidedHazard);
+        this.updateHud();
         return;
       }
     }
@@ -488,6 +528,7 @@ export class PlayingState {
       platform: this.timeObjectsById.get(this.puzzleConfig.platformId),
       door: this.timeObjectsById.get(this.puzzleConfig.doorId),
     });
+    this.updateHud();
   }
 
   handleHazardContact(hazard) {
@@ -525,6 +566,76 @@ export class PlayingState {
     this.timeControlPanel.announce(
       `${hazard.displayName} contact. Safe respawn; puzzle objectives reset. Watch the warning window.`,
     );
+  }
+
+  restartLevel() {
+    this.timeOffsetSystem.resetAll();
+    this.player.reset();
+    this.elapsedTime = 0;
+    this.score = 0;
+    this.isPaused = false;
+    this.hazardRecoveryTime = 0;
+    this.hazardFailureFeedbackTime = 0;
+    this.selectedTimeObject = null;
+    this.isAdjustingTimeOffset = false;
+    this.playingScreen.classList?.remove("time-control-active");
+    this.timeControlPanel.hide();
+
+    this.manualSwitch.reset();
+    this.pressureSwitch.setActive(false);
+    this.manualSwitchProximity.isInside = false;
+    this.delayedActivation.cancel();
+    for (const condition of this.objectiveTrigger.conditions) {
+      this.objectiveConditions[condition] = false;
+    }
+    this.objectiveTrigger.reset();
+    this.puzzleSystem.reset();
+
+    for (const object of this.timeObjects) {
+      if (object instanceof TimePlatform) {
+        object.motionPaused = false;
+        object.isTriggeredActive = object.startActivated;
+      } else if (object instanceof TimeDoor) {
+        object.setPuzzleLocked(object.id === this.puzzleConfig.doorId);
+        object.setTriggeredOpen(false);
+      } else if (object instanceof TimeControlledLight) {
+        object.setTriggeredActive(false);
+      }
+      object.update();
+    }
+    this.refreshColliders();
+    this.hud?.announce("Level restarted. Timer and score reset.");
+    this.updateHud();
+  }
+
+  togglePause() {
+    this.isPaused = !this.isPaused;
+    this.hud?.announce(this.isPaused ? "Game paused." : "Game resumed.");
+    this.updateHud();
+    return this.isPaused;
+  }
+
+  updateHud() {
+    if (!this.hud) {
+      return;
+    }
+    const status = this.puzzleSystem.getStatus();
+    const selectedObject = this.selectedTimeObject;
+    this.hud.update({
+      elapsedTime: this.elapsedTime,
+      score: this.score,
+      levelLabel: GAME_CONFIG.hud.levelLabel,
+      playerStatus:
+        this.player.respawnFeedbackTime > 0
+          ? "SAFE RESPAWN"
+          : this.player.state.toUpperCase(),
+      selectedObject: selectedObject?.displayName ?? "NONE",
+      selectedOffset: selectedObject ? selectedObject.timeline.timeOffset : null,
+      completedObjectives: status.completedCount,
+      totalObjectives: status.totalCount,
+      isSynchronized: this.isPuzzleSynchronizationValid(),
+      isPaused: this.isPaused,
+    });
   }
 
   getNearestTimeObject() {
