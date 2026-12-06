@@ -5,6 +5,8 @@ export function drawPuzzleStatus(
   status,
   synchronizationToleranceSeconds,
   isSynchronizationValid,
+  title = "TEST BAY",
+  exitLabel = "EXIT",
 ) {
   if (
     !renderer ||
@@ -16,7 +18,11 @@ export function drawPuzzleStatus(
     !Number.isInteger(status.totalCount) ||
     !Number.isFinite(synchronizationToleranceSeconds) ||
     synchronizationToleranceSeconds < 0 ||
-    typeof isSynchronizationValid !== "boolean"
+    typeof isSynchronizationValid !== "boolean" ||
+    typeof title !== "string" ||
+    title.trim().length === 0 ||
+    typeof exitLabel !== "string" ||
+    exitLabel.trim().length === 0
   ) {
     throw new TypeError("Puzzle status rendering requires valid puzzle progress and renderer data.");
   }
@@ -37,7 +43,7 @@ export function drawPuzzleStatus(
     1,
   );
   renderer.drawText(
-    `TEST BAY / SYNC +/-${synchronizationToleranceSeconds.toFixed(2)} s`,
+    `${title} / SYNC +/-${synchronizationToleranceSeconds.toFixed(2)} s`,
     x + 12,
     y + 16,
     accent,
@@ -64,7 +70,7 @@ export function drawPuzzleStatus(
     "8px monospace",
   );
   renderer.drawText(
-    `EXIT / ${status.isComplete ? "UNLOCKED" : "LOCKED"}   ${status.completedCount}/${status.totalCount}`,
+    `${exitLabel} / ${status.isComplete ? "UNLOCKED" : "LOCKED"}   ${status.completedCount}/${status.totalCount}`,
     x + 12,
     progressY + lineHeight,
     status.isComplete ? GAME_CONFIG.colors.green : GAME_CONFIG.colors.hazard,

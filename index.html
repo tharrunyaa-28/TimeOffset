@@ -36,7 +36,10 @@
           <div class="menu-actions">
             <button class="button button-primary" id="start-button" type="button">
               <span aria-hidden="true">▶</span>
-              START GAME
+              START LEVEL 1
+            </button>
+            <button class="button button-secondary" id="free-play-button" type="button">
+              FREE PLAY / TEST BAY
             </button>
             <button
               class="button button-secondary"
@@ -66,14 +69,17 @@
             <h2 id="playing-heading">TEMPORAL RESEARCH FACILITY</h2>
             <p>
               A / D move · W / ↑ / Space jump. Press E at the platform switch
-              or stand on the pressure plate. Adjust the platform offset to
-              synchronize its upper position with the repeating timed exit door.
-              Avoid the sweeping hazard: amber means warning, red means active;
-              contact recalls you safely and resets the puzzle circuit.
+              in Free Play. In Time Basics, follow the guided objectives to
+              synchronize the moving platform and timed exit door, then cross
+              the gap and reach the gate.
               Click a timed object or press E nearby to adjust its timeline;
               A / ← and D / → change the offset, Space confirms, and R resets it.
             </p>
           </div>
+          <aside class="tutorial-panel" id="tutorial-panel" aria-live="polite" hidden>
+            <p class="panel-label" id="tutorial-step-label"></p>
+            <p class="tutorial-message" id="tutorial-message"></p>
+          </aside>
           <aside
             class="time-control-panel"
             id="time-control-panel"
@@ -113,6 +119,25 @@
           <button class="button button-secondary" id="playing-back-button" type="button">
             ← BACK TO TITLE
           </button>
+          <section
+            class="level-complete-panel"
+            id="level-complete-screen"
+            aria-labelledby="level-complete-heading"
+            role="dialog"
+            hidden
+          >
+            <p class="panel-label">LEVEL 01 / OBJECTIVES COMPLETE</p>
+            <h2 id="level-complete-heading">TIME BASICS COMPLETE</h2>
+            <p>You synchronized the platform and door, crossed the lane, and reached the exit.</p>
+            <div class="level-complete-actions">
+              <button class="button button-primary" id="level-complete-restart-button" type="button">
+                REPLAY LEVEL
+              </button>
+              <button class="button button-secondary" id="level-complete-title-button" type="button">
+                BACK TO TITLE
+              </button>
+            </div>
+          </section>
         </section>
 
         <section
@@ -125,35 +150,31 @@
           <h2 id="instructions-heading">INSTRUCTIONS</h2>
           <p>
             In Time Offset, objects follow their own timelines. Changing an object's
-            time offset will make its movement or activation happen earlier or later
-            relative to the shared game clock. Find the right timing to solve the
-            test-bay synchronization puzzle.
+            time offset makes its movement or activation happen earlier or later
+            relative to the shared game clock. Start Level 1 for a guided tutorial,
+            or use Free Play to explore the synchronization test bay.
           </p>
           <p>
-            Move with A / Left Arrow and D / Right Arrow. Jump with W / Up Arrow /
-            Space. Press E near the manual switch to activate the delayed
-            platform, or stand on the pressure plate to pause it. Adjust the
-            platform's offset so it reaches the upper position while its
-            effective time matches the exit door's active window. The platform
-            clock aligns when activated, so late activation remains solvable.
-            The gate stays locked until both objectives are complete. Press E near a
-            timed object or click one to change its timeline; the cyan time
-            device still provides proximity feedback.
+            Time Basics guides movement, jumping, platform selection, advancing
+            and delaying an object's timeline, the platform switch, timed-door
+            synchronization, and the final exit. In Free Play, move with A /
+            Left Arrow and D / Right Arrow, jump with W / Up Arrow / Space,
+            activate the delayed platform with E, and adjust object offsets with
+            E or a mouse click.
           </p>
           <p class="phase-note">
-            A moving, independently timed hazard gives an amber warning before
+            Free Play includes a moving, independently timed hazard with an amber warning before
             its red danger window. Contact safely recalls you and resets the
-            puzzle circuit; there is no automatic Game Over. The live HUD below
+            test-bay puzzle; there is no automatic Game Over. The live HUD below
             the arena tracks elapsed time, score, objective progress, and
             synchronization. Use its controls to pause, resume, or restart.
-            The synchronization puzzle uses a 0.25 second tolerance and a locked exit.
           </p>
           <p class="phase-note">
-            The manual switch powers the delayed platform and starts a
-            cancellable delayed indicator; the pressure plate pauses/resumes
-            the platform without overriding its inactive state. Timed objects
-            remain independently adjustable with E, A / D or arrow keys,
-            Space to confirm, and R to restore their original offset.
+            In Free Play, the manual switch powers the delayed platform and
+            starts a cancellable delayed indicator; the pressure plate pauses
+            and resumes it. Timed objects remain independently adjustable with
+            E, A / D or arrow keys, Space to confirm, and R to restore their
+            original offset.
           </p>
           <button class="button button-secondary" id="instructions-back-button" type="button">
             ← BACK TO TITLE
@@ -245,7 +266,7 @@
 
       <footer class="footer">
         <span>TIME OFFSET <span class="footer-separator">/</span> G0525</span>
-        <span>PUZZLE <span class="footer-separator">/</span> PHASE 13</span>
+        <span>PUZZLE <span class="footer-separator">/</span> PHASE 14</span>
       </footer>
     </main>
   </body>

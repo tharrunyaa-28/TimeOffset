@@ -24,11 +24,12 @@ function createSwitchOptions(overrides = {}) {
   };
 }
 
-function createInput(pressed = []) {
+function createInput(pressed = [], down = []) {
   const keys = new Set(pressed.map((key) => key.toLowerCase()));
+  const keysDown = new Set(down.map((key) => key.toLowerCase()));
   return {
     wasKeyPressed: (key) => keys.has(key.toLowerCase()),
-    isKeyDown: () => false,
+    isKeyDown: (key) => keysDown.has(key.toLowerCase()),
     wasPointerPressed: () => false,
     getPointerPosition: () => ({ x: 0, y: 0, inside: false }),
   };
@@ -56,6 +57,47 @@ function createPlayingState(hud = null) {
     hud,
   });
   return { state, messages, timeOffsetSystem };
+}
+
+function createTimeBasicsState() {
+  const messages = [];
+  const timeOffsetSystem = new TimeOffsetSystem();
+  const panel = {
+    update() {},
+    announce(message) {
+      messages.push(message);
+    },
+    hide() {},
+  };
+  const levelCompleteScreen = { hidden: true };
+  let completionFocusCount = 0;
+  const state = new PlayingState({
+    titleScreen: {},
+    playingScreen: {
+      focus() {},
+      classList: { add() {}, remove() {} },
+    },
+    player: new Player(),
+    timeOffsetSystem,
+    timeControlPanel: panel,
+    levelConfig: GAME_CONFIG.levels.timeBasics,
+    tutorialPanel: { hidden: true },
+    tutorialStepLabel: { textContent: "" },
+    tutorialMessage: { textContent: "" },
+    levelCompleteScreen,
+    levelCompleteRestartButton: {
+      focus() {
+        completionFocusCount += 1;
+      },
+    },
+  });
+  return {
+    state,
+    messages,
+    timeOffsetSystem,
+    levelCompleteScreen,
+    getCompletionFocusCount: () => completionFocusCount,
+  };
 }
 
 test("manual switch toggles once and enforces its cooldown", () => {
@@ -298,6 +340,94 @@ test("pause freezes the test bay and restart restores the level baseline", () =>
   assert.equal(state.puzzleSystem.getStatus().completedCount, 0);
   assert.equal(hudUpdates.at(-1).isPaused, false);
   assert.equal(hudUpdates.at(-1).score, 0);
+});
+
+test("Time Basics guides all ten objectives, unlocks the exit, completes, and restarts", () => {
+  const {
+    state,
+    timeOffsetSystem,
+    levelCompleteScreen,
+    getCompletionFocusCount,
+  } = createTimeBasicsState();
+  const platform = state.timeObjectsById.get("time-basics-platform");
+  const door = state.timeObjectsById.get("exit-door");
+
+  assert.equal(state.timeObjects.length, 2);
+  assert.equal(state.hazards.length, 0);
+  assert.equal(state.pressureSwitch, null);
+  assert.equal(state.manualSwitch.isActive, true);
+  assert.equal(door.isPuzzleLocked, true);
+  state.enter();
+
+  state.update(0.6, { input: createInput([], ["d"]) });
+  assert.equal(state.tutorialStep, 1);
+  state.update(0.01, { input: createInput([" "]) });
+  assert.equal(state.tutorialStep, 1);
+  state.update(1.1, { input: createInput() });
+  assert.equal(state.tutorialStep, 2);
+
+  state.player.x = 360;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.player.velocityX = 0;
+  state.player.velocityY = 0;
+  state.player.isGrounded = true;
+  state.update(0, { input: createInput() });
+  assert.equal(state.tutorialStep, 3);
+
+  assert.equal(state.selectTimeObject(platform), true);
+  assert.equal(state.tutorialStep, 4);
+  assert.equal(state.adjustSelectedTimeOffset(-1), true);
+  assert.equal(state.adjustSelectedTimeOffset(1), true);
+  state.confirmSelectedTimeOffset();
+  assert.equal(state.tutorialStep, 5);
+
+  timeOffsetSystem.update(0.5);
+  state.updateTimeObjects();
+  state.update(0, { input: createInput() });
+  assert.equal(state.tutorialStep, 6);
+
+  state.update(0, { input: createInput(["e"]) });
+  assert.equal(state.manualSwitch.isActive, false);
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 0);
+  assert.match(state.tutorialMessage.textContent, /press E again/i);
+  timeOffsetSystem.update(0.5);
+  state.update(0.5, { input: createInput(["e"]) });
+  assert.equal(state.manualSwitch.isActive, true);
+  assert.equal(state.tutorialStep, 7);
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 1);
+
+  state.selectTimeObject(platform);
+  state.adjustSelectedTimeOffset(1);
+  state.confirmSelectedTimeOffset();
+  timeOffsetSystem.update(1.15);
+  state.updateTimeObjects();
+  state.update(0, { input: createInput() });
+  assert.equal(state.puzzleSystem.getStatus().isComplete, true);
+  assert.equal(door.isPuzzleLocked, false);
+  assert.equal(door.triggeredOpen, true);
+  assert.equal(state.tutorialStep, 8);
+
+  state.update(0, { input: createInput() });
+  assert.equal(state.tutorialStep, 8);
+  state.player.x = GAME_CONFIG.levels.timeBasics.door.x - state.player.width;
+  state.update(0, { input: createInput() });
+  assert.equal(state.tutorialStep, 9);
+  state.player.x = GAME_CONFIG.player.maxX - state.player.width;
+  state.player.y = GAME_CONFIG.player.floorY - state.player.height;
+  state.update(0, { input: createInput() });
+  assert.equal(state.isLevelComplete, true);
+  assert.equal(levelCompleteScreen.hidden, false);
+  assert.equal(getCompletionFocusCount(), 1);
+
+  state.restartLevel();
+  assert.equal(state.isLevelComplete, false);
+  assert.equal(levelCompleteScreen.hidden, true);
+  assert.equal(state.tutorialStep, 0);
+  assert.equal(state.player.x, GAME_CONFIG.player.startX);
+  assert.equal(state.puzzleSystem.getStatus().completedCount, 0);
+  assert.equal(state.manualSwitch.isActive, true);
+  assert.equal(door.isPuzzleLocked, true);
+  assert.equal(timeOffsetSystem.globalTime, 0);
 });
 
 test("active hazard contact safely recalls the player and resets the puzzle for recovery", () => {

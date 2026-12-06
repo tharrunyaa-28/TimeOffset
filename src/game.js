@@ -7,6 +7,7 @@ import { StateManager } from "./core/state-manager.js";
 import { Player } from "./entities/player.js";
 import { TimeOffsetSystem } from "./systems/time-offset-system.js";
 import { drawTemporalFacility } from "./systems/temporal-facility.js";
+import { drawTimeBasicsEnvironment } from "./systems/time-basics-environment.js";
 import { drawTimeOffsetDemo, registerTimeOffsetDemo } from "./systems/time-offset-demo.js";
 import { PlayingState } from "./states/playing-state.js";
 import { TitleState } from "./states/title-state.js";
@@ -16,8 +17,15 @@ export class Game {
     canvas,
     startButton,
     instructionsButton,
+    freePlayButton,
     instructionsScreen,
     instructionsBackButton,
+    tutorialPanel,
+    tutorialStepLabel,
+    tutorialMessage,
+    levelCompleteScreen,
+    levelCompleteRestartButton,
+    levelCompleteTitleButton,
     titleScreen,
     playingScreen,
     playingBackButton,
@@ -46,8 +54,15 @@ export class Game {
     this.canvas = canvas;
     this.startButton = startButton;
     this.instructionsButton = instructionsButton;
+    this.freePlayButton = freePlayButton;
     this.instructionsScreen = instructionsScreen;
     this.instructionsBackButton = instructionsBackButton;
+    this.tutorialPanel = tutorialPanel;
+    this.tutorialStepLabel = tutorialStepLabel;
+    this.tutorialMessage = tutorialMessage;
+    this.levelCompleteScreen = levelCompleteScreen;
+    this.levelCompleteRestartButton = levelCompleteRestartButton;
+    this.levelCompleteTitleButton = levelCompleteTitleButton;
     this.titleScreen = titleScreen;
     this.playingScreen = playingScreen;
     this.playingBackButton = playingBackButton;
@@ -61,6 +76,7 @@ export class Game {
     this.timeOffsetSystem = new TimeOffsetSystem();
     registerTimeOffsetDemo(this.timeOffsetSystem);
     this.playingState = null;
+    this.timeBasicsState = null;
     this.renderer = null;
     this.gameLoop = null;
     this.isInitialized = false;
@@ -72,11 +88,13 @@ export class Game {
     };
 
     this.onStart = this.onStart.bind(this);
+    this.onStartFreePlay = this.onStartFreePlay.bind(this);
     this.onOpenInstructions = this.onOpenInstructions.bind(this);
     this.onCloseInstructions = this.onCloseInstructions.bind(this);
     this.onReturnToTitle = this.onReturnToTitle.bind(this);
     this.onRestartLevel = this.onRestartLevel.bind(this);
     this.onTogglePause = this.onTogglePause.bind(this);
+    this.onLevelCompleteTitle = this.onLevelCompleteTitle.bind(this);
     this.onResize = this.onResize.bind(this);
     this.update = this.update.bind(this);
     this.render = this.render.bind(this);
@@ -109,6 +127,21 @@ export class Game {
         hud: this.hud,
       });
       this.stateManager.register("playing", this.playingState);
+      this.timeBasicsState = new PlayingState({
+        titleScreen: this.titleScreen,
+        playingScreen: this.playingScreen,
+        player: this.player,
+        timeOffsetSystem: new TimeOffsetSystem(),
+        timeControlPanel: this.timeControlPanel,
+        hud: this.hud,
+        levelConfig: GAME_CONFIG.levels.timeBasics,
+        tutorialPanel: this.tutorialPanel,
+        tutorialStepLabel: this.tutorialStepLabel,
+        tutorialMessage: this.tutorialMessage,
+        levelCompleteScreen: this.levelCompleteScreen,
+        levelCompleteRestartButton: this.levelCompleteRestartButton,
+      });
+      this.stateManager.register("time-basics", this.timeBasicsState);
       this.gameLoop = new GameLoop({
         update: this.update,
         render: this.render,
@@ -119,9 +152,12 @@ export class Game {
     this.inputManager.attach();
     globalThis.window.addEventListener("resize", this.onResize);
     this.startButton.addEventListener("click", this.onStart);
+    this.freePlayButton.addEventListener("click", this.onStartFreePlay);
     this.instructionsButton.addEventListener("click", this.onOpenInstructions);
     this.instructionsBackButton.addEventListener("click", this.onCloseInstructions);
     this.playingBackButton.addEventListener("click", this.onReturnToTitle);
+    this.levelCompleteTitleButton.addEventListener("click", this.onLevelCompleteTitle);
+    this.levelCompleteRestartButton.addEventListener("click", this.onRestartLevel);
     this.hud?.attach({
       onRestart: this.onRestartLevel,
       onTogglePause: this.onTogglePause,
@@ -136,6 +172,11 @@ export class Game {
   }
 
   onStart() {
+    this.instructionsScreen.hidden = true;
+    this.stateManager.change("time-basics", this.stateContext);
+  }
+
+  onStartFreePlay() {
     this.instructionsScreen.hidden = true;
     this.stateManager.change("playing", this.stateContext);
   }
@@ -158,11 +199,22 @@ export class Game {
   }
 
   onRestartLevel() {
-    this.playingState?.restartLevel();
+    this.getActivePlayingState()?.restartLevel();
   }
 
   onTogglePause() {
-    this.playingState?.togglePause();
+    this.getActivePlayingState()?.togglePause();
+  }
+
+  onLevelCompleteTitle() {
+    this.onReturnToTitle();
+  }
+
+  getActivePlayingState() {
+    if (this.stateManager.currentName === "time-basics") {
+      return this.timeBasicsState;
+    }
+    return this.stateManager.currentName === "playing" ? this.playingState : null;
   }
 
   onResize() {
@@ -170,26 +222,42 @@ export class Game {
   }
 
   update(deltaTime) {
+    const activeState = this.getActivePlayingState();
+    const activeTimeOffsetSystem =
+      activeState?.timeOffsetSystem ?? this.timeOffsetSystem;
     if (
-      this.stateManager.currentName === "playing" &&
-      !this.playingState?.isPaused
+      ["playing", "time-basics"].includes(this.stateManager.currentName) &&
+      !activeState?.isPaused &&
+      !activeState?.isLevelComplete
     ) {
-      this.timeOffsetSystem.update(deltaTime);
-      this.playingState?.updateTimeObjects();
+      activeTimeOffsetSystem.update(deltaTime);
+      activeState?.updateTimeObjects();
     }
+    this.stateContext.timeOffsetSystem = activeTimeOffsetSystem;
     this.stateContext.deltaTime = deltaTime;
     this.stateManager.update(deltaTime, this.stateContext);
   }
 
   render(deltaTime, timeSeconds) {
     this.renderer.render(timeSeconds);
-    drawTemporalFacility(
-      this.renderer,
-      timeSeconds,
-      this.player.deviceActive,
-      this.playingState?.timeObjectsById,
-    );
-    drawTimeOffsetDemo(this.renderer, this.timeOffsetSystem, timeSeconds);
+    const activeState = this.getActivePlayingState();
+    if (activeState?.levelConfig) {
+      drawTimeBasicsEnvironment(this.renderer, timeSeconds, {
+        ...activeState.levelConfig,
+        platform: activeState.timeObjectsById.get(activeState.puzzleConfig.platformId),
+        door: activeState.timeObjectsById.get(activeState.puzzleConfig.doorId),
+        manualSwitch: activeState.manualSwitch,
+        isSwitchNearby: activeState.isTutorialSwitchNearby,
+      });
+    } else {
+      drawTemporalFacility(
+        this.renderer,
+        timeSeconds,
+        this.player.deviceActive,
+        this.playingState?.timeObjectsById,
+      );
+      drawTimeOffsetDemo(this.renderer, this.timeOffsetSystem, timeSeconds);
+    }
     this.stateContext.deltaTime = deltaTime;
     this.stateManager.render(this.renderer, this.stateContext);
     this.inputManager.endFrame();
@@ -204,9 +272,12 @@ export class Game {
     this.inputManager.detach();
     globalThis.window.removeEventListener("resize", this.onResize);
     this.startButton.removeEventListener("click", this.onStart);
+    this.freePlayButton.removeEventListener("click", this.onStartFreePlay);
     this.instructionsButton.removeEventListener("click", this.onOpenInstructions);
     this.instructionsBackButton.removeEventListener("click", this.onCloseInstructions);
     this.playingBackButton.removeEventListener("click", this.onReturnToTitle);
+    this.levelCompleteTitleButton.removeEventListener("click", this.onLevelCompleteTitle);
+    this.levelCompleteRestartButton.removeEventListener("click", this.onRestartLevel);
     this.hud?.detach();
     this.isInitialized = false;
     return true;

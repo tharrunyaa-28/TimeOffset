@@ -4,9 +4,16 @@ import { TimeControlPanel } from "./ui/time-control-panel.js";
 
 const canvas = document.querySelector("#game-canvas");
 const startButton = document.querySelector("#start-button");
+const freePlayButton = document.querySelector("#free-play-button");
 const instructionsButton = document.querySelector("#instructions-button");
 const instructionsScreen = document.querySelector("#instructions-screen");
 const instructionsBackButton = document.querySelector("#instructions-back-button");
+const tutorialPanel = document.querySelector("#tutorial-panel");
+const tutorialStepLabel = document.querySelector("#tutorial-step-label");
+const tutorialMessage = document.querySelector("#tutorial-message");
+const levelCompleteScreen = document.querySelector("#level-complete-screen");
+const levelCompleteRestartButton = document.querySelector("#level-complete-restart-button");
+const levelCompleteTitleButton = document.querySelector("#level-complete-title-button");
 const titleScreen = document.querySelector("#title-screen");
 const playingScreen = document.querySelector("#playing-screen");
 const playingBackButton = document.querySelector("#playing-back-button");
@@ -42,9 +49,16 @@ const timeControlPanelElements = {
 if (
   !(canvas instanceof HTMLCanvasElement) ||
   !(startButton instanceof HTMLButtonElement) ||
+  !(freePlayButton instanceof HTMLButtonElement) ||
   !(instructionsButton instanceof HTMLButtonElement) ||
   !(instructionsScreen instanceof HTMLElement) ||
   !(instructionsBackButton instanceof HTMLButtonElement) ||
+  !(tutorialPanel instanceof HTMLElement) ||
+  !(tutorialStepLabel instanceof HTMLElement) ||
+  !(tutorialMessage instanceof HTMLElement) ||
+  !(levelCompleteScreen instanceof HTMLElement) ||
+  !(levelCompleteRestartButton instanceof HTMLButtonElement) ||
+  !(levelCompleteTitleButton instanceof HTMLButtonElement) ||
   !(titleScreen instanceof HTMLElement) ||
   !(playingScreen instanceof HTMLElement) ||
   !(playingBackButton instanceof HTMLButtonElement) ||
@@ -66,9 +80,16 @@ const hud = new GameHUD(gameHUDElements);
 const game = new Game({
   canvas,
   startButton,
+  freePlayButton,
   instructionsButton,
   instructionsScreen,
   instructionsBackButton,
+  tutorialPanel,
+  tutorialStepLabel,
+  tutorialMessage,
+  levelCompleteScreen,
+  levelCompleteRestartButton,
+  levelCompleteTitleButton,
   titleScreen,
   playingScreen,
   playingBackButton,

@@ -64,6 +64,17 @@ an elapsed timer rather than a failure countdown. Scoring awards 250 points per
 objective, a 500-point completion bonus, and 5 points per second under the
 configured 180-second par; hazard contact does not deduct points.
 
+Phase 14 adds **Time Basics**, the first playable guided level. Start Level 1
+from the title screen to follow ten sequential objectives covering movement,
+jumping, platform approach and selection, both offset directions, platform
+timing, the switch, synchronization, gate unlock, and reaching the exit. The
+level has one independently timed moving platform, one switch, and one timed
+exit door; its gap must be crossed using the platform. Hazard machinery is
+omitted from this calm tutorial. Completing the puzzle opens the exit, and
+reaching the far side displays a completion screen with working replay and
+title-navigation actions. Free Play remains available from the title screen
+and continues to open the existing synchronization test bay.
+
 ## Objective and planned mechanics
 
 The planned objective is to solve single-screen puzzles by changing when
@@ -95,7 +106,8 @@ status from the playing state.
 
 ## Controls
 
-- **Start Game** — opens the temporal research facility and object timeline test bay.
+- **Start Level 1** — opens the guided Time Basics tutorial.
+- **Free Play / Test Bay** — opens the existing synchronization test bay.
 - **Instructions** — opens the concept and phase-scope panel.
 - **Back to Title** — returns from the instructions panel or training area.
 - **A / Left Arrow**, **D / Right Arrow** — move left and right.
@@ -112,6 +124,8 @@ status from the playing state.
 - **Pause / Resume** — freeze or resume simulation with the HUD button.
 - **Restart** — reset the player, puzzle objects, objectives, elapsed timer,
   and score with the HUD button.
+- **Level completion** — reach the marked exit after synchronizing the platform
+  and timed door; choose Replay Level or Back to Title.
 - **Mouse click** — select any visible time-controlled object.
 - **A / Left Arrow**, **D / Right Arrow** — adjust the selected offset by
   0.25 seconds per key press while the object-control panel is active. Player
@@ -170,12 +184,15 @@ Open `http://localhost:8000/`. The project has no dependency-install step.
 - `src/systems/` — facility collision layout, reusable AABB collision helpers,
   delta-time physics, deterministic trigger dispatch, time-offset timelines,
   and Canvas rendering for the environment and timing demo
+- `src/systems/time-basics-environment.js` — the focused single-platform
+  training-lane renderer
 - `src/systems/trigger-system.js` — reusable event connections, proximity,
   timed activation, and multi-condition objective triggers
 - `src/systems/puzzle-system.js` — reusable puzzle objectives, tolerance
   comparisons, synchronization checks, and aggregate progress
 - `src/utils/time-patterns.js` — repeatable movement and activation cycles
-- `src/states/` — title and playing screen states
+- `src/states/` — title and reusable playing-state logic for Time Basics and
+  test-bay free play
 - `src/ui/time-control-panel.js`, `src/ui/puzzle-status.js`, `src/ui/game-hud.js` —
   accessible live offset/time-state display, Canvas puzzle feedback, and DOM
   gameplay HUD
@@ -212,3 +229,7 @@ recovery window that prevents immediate repeat hits. Phase 13 also requires
 live DOM HUD values, objective and score updates, pause/resume with frozen
 simulation and timer, restart-to-baseline behavior, responsive layout, and
 working HUD controls with no browser-console errors.
+Phase 14 also requires sequential tutorial gating, safe movement and jump
+lessons, independent offset changes, visible platform motion, switch toggling,
+platform/door synchronization, locked-exit gating, gap traversal, completion,
+restart/title navigation, and continued test-bay free play.

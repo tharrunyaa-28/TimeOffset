@@ -150,9 +150,25 @@
   documentation and review the Phase 13 diff.
 - [x] Commit and push Phase 13 to `origin/main`; verify the remote branch.
 
+## Phase 14 — Level 1: Time Basics
+
+- [x] Add a distinct, calm single-lane level with one moving platform, one
+  switch, a timed exit door, and a traversable gap.
+- [x] Guide movement, jumping, object selection, both offset directions,
+  platform timing, switch operation, synchronization, exit unlock, and level
+  completion through ten sequential objectives.
+- [x] Gate puzzle progress and the exit on platform/door synchronization;
+  reward completion and keep the exit open for traversal.
+- [x] Add a completion screen with functional replay and title navigation while
+  keeping the synchronization test bay available as Free Play.
+- [x] Add automated coverage for tutorial progression, puzzle gating,
+  completion, restart, and existing test-bay behavior.
+- [x] Run the full test suite and browser verification; review the Phase 14
+  diff and update project documentation.
+- [x] Commit and push Phase 14 to `origin/main`; verify the remote branch.
+
 ## Later phases
 
-The first playable level and level-navigation flow are not implemented yet.
-The current test bay demonstrates the core puzzle and Phase 13 HUD, scoring,
-timer, pause, and restart behavior. Wait for explicit phase instructions before
-adding later-phase gameplay.
+Levels 2–5 and level-select progression are not implemented yet. Time Basics
+and test-bay Free Play are available. Wait for explicit phase instructions
+before adding later-phase gameplay.

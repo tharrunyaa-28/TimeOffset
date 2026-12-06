@@ -64,8 +64,14 @@ export class PlayingState {
     timeOffsetSystem,
     timeControlPanel,
     hud = null,
-    triggerConfig = GAME_CONFIG.triggerConfigs.testBay,
-    puzzleConfig = GAME_CONFIG.puzzles.testBay,
+    levelConfig = null,
+    tutorialPanel = null,
+    tutorialStepLabel = null,
+    tutorialMessage = null,
+    levelCompleteScreen = null,
+    levelCompleteRestartButton = null,
+    triggerConfig = null,
+    puzzleConfig = null,
   }) {
     if (
       !timeControlPanel ||
@@ -85,6 +91,21 @@ export class PlayingState {
     ) {
       throw new TypeError("Playing state requires a valid game HUD when one is provided.");
     }
+    if (
+      levelConfig &&
+      (!tutorialPanel ||
+        !tutorialStepLabel ||
+        !tutorialMessage ||
+        !levelCompleteScreen ||
+        !levelCompleteRestartButton ||
+        typeof tutorialMessage !== "object" ||
+        !("textContent" in tutorialMessage) ||
+        !("hidden" in tutorialPanel) ||
+        !("hidden" in levelCompleteScreen) ||
+        typeof levelCompleteRestartButton.focus !== "function")
+    ) {
+      throw new TypeError("Guided levels require tutorial and completion screen elements.");
+    }
 
     this.titleScreen = titleScreen;
     this.playingScreen = playingScreen;
@@ -92,50 +113,109 @@ export class PlayingState {
     this.timeOffsetSystem = timeOffsetSystem;
     this.timeControlPanel = timeControlPanel;
     this.hud = hud;
-    this.puzzleConfig = puzzleConfig;
+    this.levelConfig = levelConfig;
+    this.tutorialPanel = tutorialPanel;
+    this.tutorialStepLabel = tutorialStepLabel;
+    this.tutorialMessage = tutorialMessage;
+    this.levelCompleteScreen = levelCompleteScreen;
+    this.levelCompleteRestartButton = levelCompleteRestartButton;
+    this.puzzleConfig = puzzleConfig ?? levelConfig?.puzzle ?? GAME_CONFIG.puzzles.testBay;
+    triggerConfig ??= levelConfig
+      ? {
+          manualSwitch: levelConfig.manualSwitch,
+          objective: {
+            id: `${levelConfig.id}-switch-objective`,
+            conditions: ["manual"],
+          },
+        }
+      : GAME_CONFIG.triggerConfigs.testBay;
     this.physicsSystem = new PhysicsSystem();
     this.timeObjectsById = new Map();
     this.timeObjects = this.createTimeObjects(timeOffsetSystem);
-    this.puzzleSystem = this.createPuzzleSystem(puzzleConfig);
+    this.puzzleSystem = this.createPuzzleSystem(this.puzzleConfig);
     this.hazards = this.timeObjects.filter((object) => object instanceof TimeHazard);
     this.hazardRecoveryTime = 0;
     this.hazardFailureFeedbackTime = 0;
     this.elapsedTime = 0;
     this.score = 0;
     this.isPaused = false;
+    this.isLevelComplete = false;
+    this.tutorialStep = 0;
+    this.tutorialAdjustmentDirections = new Set();
+    this.tutorialJumpObserved = false;
+    this.tutorialSwitchWasTurnedOff = false;
+    this.tutorialPlatformObservationY = null;
+    this.isTutorialSwitchNearby = false;
     this.selectedTimeObject = null;
     this.isAdjustingTimeOffset = false;
     this.triggerSystem = new TriggerSystem();
     this.manualSwitch = new ManualSwitch(triggerConfig.manualSwitch);
-    this.pressureSwitch = new PressureSwitch(triggerConfig.pressureSwitch);
+    this.pressureSwitch = triggerConfig.pressureSwitch
+      ? new PressureSwitch(triggerConfig.pressureSwitch)
+      : null;
     this.manualSwitchProximity = new ProximityTrigger({
       id: `${this.manualSwitch.id}-proximity`,
       x: this.manualSwitch.x + this.manualSwitch.width / 2,
       y: this.manualSwitch.y + this.manualSwitch.height / 2,
-      range: triggerConfig.proximityRange,
+      range: triggerConfig.proximityRange ?? this.manualSwitch.interactionRange,
     });
     this.objectiveTrigger = new ObjectiveTrigger(triggerConfig.objective);
     this.objectiveConditions = Object.fromEntries(
       this.objectiveTrigger.conditions.map((condition) => [condition, false]),
     );
+    if (levelConfig?.initialSwitchActive) {
+      this.manualSwitch.setActive(true);
+    }
     this.delayedActivation = null;
     this.connectTriggers(triggerConfig);
 
-    const replacedColliderIds = new Set(["exit-door"]);
-    for (const platform of FACILITY_LAYOUT.platforms) {
-      replacedColliderIds.add(platform.id);
-      replacedColliderIds.add(`${platform.id}-left-support`);
-      replacedColliderIds.add(`${platform.id}-right-support`);
+    if (this.levelConfig) {
+      this.staticColliders = this.levelConfig.floorSections.map((floor) => ({ ...floor }));
+    } else {
+      const replacedColliderIds = new Set(["exit-door"]);
+      for (const platform of FACILITY_LAYOUT.platforms) {
+        replacedColliderIds.add(platform.id);
+        replacedColliderIds.add(`${platform.id}-left-support`);
+        replacedColliderIds.add(`${platform.id}-right-support`);
+      }
+      this.staticColliders = createFacilityColliders().filter(
+        (collider) => !replacedColliderIds.has(collider.id),
+      );
     }
-    this.staticColliders = createFacilityColliders().filter(
-      (collider) => !replacedColliderIds.has(collider.id),
-    );
     this.colliders = [];
     this.refreshColliders();
   }
 
   connectTriggers(triggerConfig) {
     const manualTarget = this.timeObjectsById.get(triggerConfig.manualSwitch.targetObjectId);
+    if (this.levelConfig) {
+      if (typeof manualTarget?.setTriggeredActive !== "function") {
+        throw new TypeError("The guided-level switch must target an activatable platform.");
+      }
+      this.triggerSystem.connect(this.manualSwitch.id, ({ active }) => {
+        manualTarget.setTriggeredActive(active);
+        this.refreshColliders();
+        this.objectiveConditions.manual = active;
+        this.updateObjectiveTrigger();
+        this.timeControlPanel.announce(
+          active
+            ? "Platform powered. Its local timeline has been synchronized to the facility clock."
+            : "Platform paused by the switch. Press E again to power it.",
+        );
+      });
+      this.triggerSystem.connect(this.manualSwitchProximity.id, ({ active }) => {
+        if (active) {
+          this.timeControlPanel.announce(
+            `Platform switch in range. Press E to ${this.manualSwitch.isActive ? "pause" : "power"} the platform.`,
+          );
+        }
+      });
+      this.triggerSystem.connect(this.objectiveTrigger.id, () => {
+        this.timeControlPanel.announce("Platform switch circuit active.");
+      });
+      return;
+    }
+
     const platform = this.timeObjectsById.get(triggerConfig.pressureSwitch.targetObjectId);
     const indicator = this.timeObjectsById.get(triggerConfig.delayedActivation.targetObjectId);
     if (
@@ -195,7 +275,7 @@ export class PlayingState {
     });
   }
 
-  createPuzzleSystem(puzzleConfig) {
+  createPuzzleSystem(puzzleConfig = this.puzzleConfig) {
     const platform = this.timeObjectsById.get(puzzleConfig.platformId);
     const door = this.timeObjectsById.get(puzzleConfig.doorId);
     if (
@@ -207,7 +287,12 @@ export class PlayingState {
     }
 
     const conditions = {
-      "platform-activated": () => platform.isTriggeredActive,
+      "platform-activated": () =>
+        platform.isTriggeredActive &&
+        (!this.levelConfig ||
+          (this.tutorialStep >= 6 &&
+            this.tutorialSwitchWasTurnedOff &&
+            this.manualSwitch?.isActive === true)),
       "platform-door-synchronized": () => this.isPuzzleSynchronizationValid(),
     };
     const objectives = puzzleConfig.objectives.map(({ id, name, condition }) => {
@@ -229,6 +314,9 @@ export class PlayingState {
         this.timeControlPanel.announce(`${objective.name} / OBJECTIVE COMPLETE.`);
         if (status.isComplete) {
           door.setPuzzleLocked(false);
+          if (this.levelConfig) {
+            door.setTriggeredOpen(true);
+          }
           this.refreshColliders();
           this.timeControlPanel.announce("Synchronization successful. Exit gate unlocked.");
           const timeBonus = Math.floor(
@@ -254,6 +342,8 @@ export class PlayingState {
       platform.isTriggeredActive &&
       isWithinTolerance(platform.y, platformTargetY, platformPositionTolerance) &&
       door.isScheduledOpen &&
+      (!this.levelConfig ||
+        Math.abs(platform.timeline.targetOffset - this.levelConfig.targetPlatformOffset) < 1e-9) &&
       areObjectsSynchronized(
         [platform, door],
         synchronizationToleranceSeconds,
@@ -268,6 +358,27 @@ export class PlayingState {
   }
 
   createTimeObjects(timeOffsetSystem) {
+    if (this.levelConfig) {
+      const { platform: platformConfig, door: doorConfig } = this.levelConfig;
+      const platform = new TimePlatform({
+        ...platformConfig,
+        timeOffsetSystem,
+        movementDuration: this.puzzleConfig.platformMovementDuration,
+        waitingDuration: this.puzzleConfig.platformWaitingDuration,
+      });
+      const door = new TimeDoor({
+        ...doorConfig,
+        timeOffsetSystem,
+        activationDelay: this.puzzleConfig.doorActivationDelay,
+        activationDuration: this.puzzleConfig.doorActivationDuration,
+        deactivationDelay: this.puzzleConfig.doorDeactivationDelay,
+        puzzleLocked: true,
+      });
+      this.timeObjectsById.set(platform.id, platform);
+      this.timeObjectsById.set(door.id, door);
+      return [platform, door];
+    }
+
     const settings = GAME_CONFIG.timeObjects;
     const puzzleConfig = this.puzzleConfig;
     const support = FACILITY_LAYOUT.platformSupport;
@@ -393,6 +504,9 @@ export class PlayingState {
     this.playingScreen.hidden = false;
     this.playingScreen.classList.remove("time-control-active");
     this.timeControlPanel.hide();
+    if (this.tutorialPanel) {
+      this.tutorialPanel.hidden = !this.levelConfig;
+    }
     this.hud?.show();
     this.playingScreen.focus({ preventScroll: true });
   }
@@ -402,6 +516,12 @@ export class PlayingState {
     this.isAdjustingTimeOffset = false;
     this.playingScreen.classList.remove("time-control-active");
     this.timeControlPanel.hide();
+    if (this.tutorialPanel) {
+      this.tutorialPanel.hidden = true;
+    }
+    if (this.levelCompleteScreen) {
+      this.levelCompleteScreen.hidden = true;
+    }
     this.hud?.hide();
   }
 
@@ -409,7 +529,7 @@ export class PlayingState {
     if (!Number.isFinite(deltaTime) || deltaTime < 0) {
       throw new RangeError("Playing-state delta time must be finite and non-negative.");
     }
-    if (this.isPaused) {
+    if (this.isPaused || this.isLevelComplete) {
       this.updateHud();
       return;
     }
@@ -422,6 +542,8 @@ export class PlayingState {
     );
     let suppressPlayerInput = this.isAdjustingTimeOffset;
     this.manualSwitch.update(deltaTime);
+    const wasGrounded = this.player.isGrounded;
+    const jumpPressed = wasAnyKeyPressed(input, GAME_CONFIG.controls.jump);
 
     if (input.wasPointerPressed()) {
       const pointer = input.getPointerPosition();
@@ -452,11 +574,12 @@ export class PlayingState {
       if (
         !this.isAdjustingTimeOffset &&
         switchDistance <= this.manualSwitch.interactionRange &&
-        switchDistance < objectDistance &&
-        switchDistance < deviceDistance
+        (this.levelConfig || (switchDistance < objectDistance && switchDistance < deviceDistance))
       ) {
         suppressPlayerInput = true;
-        if (this.manualSwitch.interact()) {
+        if (this.levelConfig && this.tutorialStep < 6) {
+          this.timeControlPanel.announce("Finish the platform timing lesson before operating the switch.");
+        } else if (this.manualSwitch.interact()) {
           this.triggerSystem.emit(this.manualSwitch.id, {
             active: this.manualSwitch.isActive,
           });
@@ -513,21 +636,31 @@ export class PlayingState {
       }
     }
     const proximity = this.manualSwitchProximity.update(this.player);
+    this.isTutorialSwitchNearby = proximity.isInside;
     if (proximity.entered || proximity.exited) {
       this.triggerSystem.emit(this.manualSwitchProximity.id, {
         active: proximity.isInside,
       });
     }
-    if (this.pressureSwitch.update(this.player)) {
+    if (this.pressureSwitch?.update(this.player)) {
       this.triggerSystem.emit(this.pressureSwitch.id, {
         active: this.pressureSwitch.isActive,
       });
     }
-    this.delayedActivation.update(deltaTime);
+    this.delayedActivation?.update(deltaTime);
     this.puzzleSystem.update({
       platform: this.timeObjectsById.get(this.puzzleConfig.platformId),
       door: this.timeObjectsById.get(this.puzzleConfig.doorId),
     });
+    if (this.levelConfig) {
+      this.updateTutorial({ wasGrounded, jumpPressed });
+      if (
+        this.tutorialStep === 9 &&
+        rectanglesOverlap(this.player, this.levelConfig.exitTrigger)
+      ) {
+        this.completeLevel();
+      }
+    }
     this.updateHud();
   }
 
@@ -569,22 +702,38 @@ export class PlayingState {
   }
 
   restartLevel() {
+    const wasLevelComplete = this.isLevelComplete;
     this.timeOffsetSystem.resetAll();
     this.player.reset();
     this.elapsedTime = 0;
     this.score = 0;
     this.isPaused = false;
+    this.isLevelComplete = false;
     this.hazardRecoveryTime = 0;
     this.hazardFailureFeedbackTime = 0;
     this.selectedTimeObject = null;
     this.isAdjustingTimeOffset = false;
+    this.tutorialStep = 0;
+    this.tutorialAdjustmentDirections.clear();
+    this.tutorialJumpObserved = false;
+    this.tutorialSwitchWasTurnedOff = false;
+    this.tutorialPlatformObservationY = null;
     this.playingScreen.classList?.remove("time-control-active");
     this.timeControlPanel.hide();
+    if (this.levelCompleteScreen) {
+      this.levelCompleteScreen.hidden = true;
+    }
+    if (wasLevelComplete) {
+      this.playingScreen.focus({ preventScroll: true });
+    }
 
     this.manualSwitch.reset();
-    this.pressureSwitch.setActive(false);
+    if (this.levelConfig?.initialSwitchActive) {
+      this.manualSwitch.setActive(true);
+    }
+    this.pressureSwitch?.setActive(false);
     this.manualSwitchProximity.isInside = false;
-    this.delayedActivation.cancel();
+    this.delayedActivation?.cancel();
     for (const condition of this.objectiveTrigger.conditions) {
       this.objectiveConditions[condition] = false;
     }
@@ -605,6 +754,7 @@ export class PlayingState {
     }
     this.refreshColliders();
     this.hud?.announce("Level restarted. Timer and score reset.");
+    this.renderTutorialStep();
     this.updateHud();
   }
 
@@ -624,7 +774,7 @@ export class PlayingState {
     this.hud.update({
       elapsedTime: this.elapsedTime,
       score: this.score,
-      levelLabel: GAME_CONFIG.hud.levelLabel,
+      levelLabel: this.levelConfig?.label ?? GAME_CONFIG.hud.levelLabel,
       playerStatus:
         this.player.respawnFeedbackTime > 0
           ? "SAFE RESPAWN"
@@ -636,6 +786,92 @@ export class PlayingState {
       isSynchronized: this.isPuzzleSynchronizationValid(),
       isPaused: this.isPaused,
     });
+  }
+
+  renderTutorialStep() {
+    if (!this.levelConfig || !this.tutorialStepLabel || !this.tutorialMessage) {
+      return;
+    }
+    this.tutorialStepLabel.textContent =
+      `GUIDED OBJECTIVE ${this.tutorialStep + 1} / ${this.levelConfig.tutorialSteps.length}`;
+    this.tutorialMessage.textContent =
+      this.levelConfig.tutorialSteps[this.tutorialStep];
+  }
+
+  advanceTutorial(step = this.tutorialStep + 1) {
+    if (!this.levelConfig || step <= this.tutorialStep) {
+      return false;
+    }
+    this.tutorialStep = Math.min(step, this.levelConfig.tutorialSteps.length - 1);
+    if (this.tutorialStep === 5) {
+      this.tutorialPlatformObservationY =
+        this.timeObjectsById.get(this.puzzleConfig.platformId).y;
+    }
+    this.renderTutorialStep();
+    return true;
+  }
+
+  updateTutorial({ wasGrounded, jumpPressed }) {
+    if (this.tutorialStep === 0 && this.player.x >= GAME_CONFIG.player.startX + 100) {
+      this.advanceTutorial();
+    } else if (this.tutorialStep === 1) {
+      if (wasGrounded && jumpPressed && !this.player.isGrounded) {
+        this.tutorialJumpObserved = true;
+      } else if (this.tutorialJumpObserved && this.player.isGrounded) {
+        this.advanceTutorial();
+      }
+    } else if (
+      this.tutorialStep === 2 &&
+      getDistanceToObject(
+        this.timeObjectsById.get(this.puzzleConfig.platformId),
+        this.player.x + this.player.width / 2,
+        this.player.y + this.player.height / 2,
+      ) <= 80
+    ) {
+      this.advanceTutorial();
+    } else if (
+      this.tutorialStep === 5 &&
+      this.tutorialPlatformObservationY !== null &&
+      Math.abs(
+        this.timeObjectsById.get(this.puzzleConfig.platformId).y -
+          this.tutorialPlatformObservationY,
+      ) >= 8
+    ) {
+      this.advanceTutorial();
+    } else if (this.tutorialStep === 6) {
+      if (!this.manualSwitch.isActive) {
+        this.tutorialSwitchWasTurnedOff = true;
+        this.tutorialMessage.textContent =
+          "The switch paused the platform. Press E again to power it and continue.";
+      } else if (this.tutorialSwitchWasTurnedOff) {
+        this.advanceTutorial();
+      }
+    } else if (
+      this.tutorialStep === 7 &&
+      this.puzzleSystem.getStatus().isComplete
+    ) {
+      this.advanceTutorial();
+    } else if (
+      this.tutorialStep === 8 &&
+      this.player.x >=
+        this.levelConfig.door.x - this.player.width &&
+      !this.timeObjectsById.get(this.puzzleConfig.doorId).isPuzzleLocked
+    ) {
+      this.advanceTutorial();
+    }
+
+  }
+
+  completeLevel() {
+    if (this.isLevelComplete) {
+      return false;
+    }
+    this.isLevelComplete = true;
+    this.levelCompleteScreen.hidden = false;
+    this.levelCompleteRestartButton.focus();
+    this.hud?.announce("Time Basics complete. The exit is reached.");
+    this.updateHud();
+    return true;
   }
 
   getNearestTimeObject() {
@@ -676,6 +912,13 @@ export class PlayingState {
     if (!object || this.timeObjectsById.get(object.id) !== object) {
       throw new TypeError("Only a registered time-controlled object can be selected.");
     }
+    if (
+      this.levelConfig &&
+      (this.tutorialStep < 3 || object.id !== this.puzzleConfig.platformId)
+    ) {
+      this.timeControlPanel.announce("Approach the delayed platform when the tutorial directs you.");
+      return false;
+    }
     this.selectedTimeObject = object;
     this.isAdjustingTimeOffset = true;
     this.player.velocityX = 0;
@@ -685,6 +928,10 @@ export class PlayingState {
     this.timeControlPanel.announce(
       `${object.displayName} selected. Use A or left arrow to advance, D or right arrow to delay, Space to confirm, or R to reset.`,
     );
+    if (this.levelConfig && this.tutorialStep === 3) {
+      this.advanceTutorial(4);
+    }
+    return true;
   }
 
   adjustSelectedTimeOffset(direction) {
@@ -714,6 +961,13 @@ export class PlayingState {
     this.timeControlPanel.announce(
       `${this.selectedTimeObject.displayName} target offset ${targetOffset > 0 ? "+" : ""}${targetOffset.toFixed(2)} seconds.`,
     );
+    if (
+      this.levelConfig &&
+      this.tutorialStep === 4 &&
+      this.selectedTimeObject.id === this.puzzleConfig.platformId
+    ) {
+      this.tutorialAdjustmentDirections.add(direction);
+    }
     return true;
   }
 
@@ -740,28 +994,39 @@ export class PlayingState {
     this.timeControlPanel.announce(
       `${this.selectedTimeObject.displayName} offset confirmed at ${targetOffset > 0 ? "+" : ""}${targetOffset.toFixed(2)} seconds.`,
     );
+    if (
+      this.levelConfig &&
+      this.tutorialStep === 4 &&
+      this.tutorialAdjustmentDirections.size === 2
+    ) {
+      this.advanceTutorial(5);
+    }
   }
 
   render(renderer) {
-    this.manualSwitch.render(renderer, { nearby: this.manualSwitchProximity.isInside });
-    const playerCenterX = this.player.x + this.player.width / 2;
-    const playerCenterY = this.player.y + this.player.height / 2;
-    const pressureDistance = getDistanceToObject(
-      this.pressureSwitch,
-      playerCenterX,
-      playerCenterY,
-    );
-    this.pressureSwitch.render(renderer, {
-      nearby: pressureDistance <= GAME_CONFIG.timeOffsetControl.interactionRange,
-    });
     drawPuzzleStatus(
       renderer,
       this.puzzleSystem.getStatus(),
       this.puzzleConfig.synchronizationToleranceSeconds,
       this.isPuzzleSynchronizationValid(),
+      this.levelConfig ? "TIME BASICS" : "TEST BAY",
+      this.levelConfig ? "EXIT GATE" : "EXIT",
     );
+    if (this.pressureSwitch) {
+      this.manualSwitch.render(renderer, { nearby: this.manualSwitchProximity.isInside });
+      const playerCenterX = this.player.x + this.player.width / 2;
+      const playerCenterY = this.player.y + this.player.height / 2;
+      const pressureDistance = getDistanceToObject(
+        this.pressureSwitch,
+        playerCenterX,
+        playerCenterY,
+      );
+      this.pressureSwitch.render(renderer, {
+        nearby: pressureDistance <= GAME_CONFIG.timeOffsetControl.interactionRange,
+      });
+    }
     this.player.render(renderer);
-    if (this.objectiveTrigger.isComplete) {
+    if (!this.levelConfig && this.objectiveTrigger.isComplete) {
       renderer.drawText(
         "DUAL-SWITCH CIRCUIT / CONDITIONS MET",
         GAME_CONFIG.canvas.width / 2,
@@ -771,7 +1036,7 @@ export class PlayingState {
         "center",
       );
     }
-    if (this.hazardFailureFeedbackTime > 0) {
+    if (!this.levelConfig && this.hazardFailureFeedbackTime > 0) {
       renderer.drawRectangle(
         390,
         GAME_CONFIG.canvas.height - 82,

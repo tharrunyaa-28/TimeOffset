@@ -309,11 +309,86 @@ h1 span {
   line-height: 1.5;
 }
 
-.playing-screen .button {
+.playing-screen > .button {
   position: absolute;
   top: 24px;
   right: 24px;
   pointer-events: auto;
+}
+
+.tutorial-panel {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  width: min(460px, calc(100% - 48px));
+  padding: 11px 14px;
+  border: 1px solid #536a7b;
+  border-left: 3px solid var(--accent);
+  background: rgb(9 17 26 / 94%);
+  text-align: left;
+}
+
+.tutorial-panel[hidden],
+.level-complete-panel[hidden] {
+  display: none;
+}
+
+.tutorial-panel .panel-label {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-size: 8px;
+}
+
+.tutorial-message {
+  margin: 0;
+  color: #e0e7f2;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.level-complete-panel {
+  position: absolute;
+  z-index: 5;
+  inset: 18% 16%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 28px;
+  border: 1px solid var(--accent);
+  background: rgb(9 17 26 / 97%);
+  text-align: center;
+  pointer-events: auto;
+}
+
+.level-complete-panel .panel-label {
+  margin: 0;
+  color: var(--accent);
+}
+
+.level-complete-panel h2 {
+  margin: 0;
+  color: #f1f3f8;
+  font-family: "Arial Narrow", Impact, sans-serif;
+  font-size: clamp(24px, 4vw, 42px);
+  letter-spacing: 0.08em;
+}
+
+.level-complete-panel > p:not(.panel-label) {
+  max-width: 470px;
+  margin: 0;
+  color: #c4cede;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.level-complete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
 }
 
 .time-control-panel {
@@ -632,10 +707,31 @@ h1 span {
     font-size: 7px;
   }
 
-  .playing-screen .button {
+  .playing-screen > .button {
     top: auto;
     right: 12px;
     bottom: 12px;
+  }
+
+  .tutorial-panel {
+    right: 12px;
+    bottom: 58px;
+    width: calc(100% - 24px);
+    padding: 7px 9px;
+  }
+
+  .tutorial-message {
+    font-size: 8px;
+  }
+
+  .level-complete-panel {
+    inset: 8%;
+    gap: 9px;
+    padding: 14px;
+  }
+
+  .level-complete-panel > p:not(.panel-label) {
+    font-size: 9px;
   }
 
   .coordinate-top {
